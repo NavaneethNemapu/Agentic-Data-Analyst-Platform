@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Sparkles, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 
 export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'signin' }) {
@@ -9,6 +9,13 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
   const [role, setRole] = useState('Data Analyst');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+      setError(null);
+    }
+  }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 

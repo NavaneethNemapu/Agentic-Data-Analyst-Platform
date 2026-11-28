@@ -50,3 +50,30 @@ async def test_workflow_state_machine_multi_step():
                             assert result["explanation"] == "Multi Done."
                             assert result["chart_type"] == "bar"
 
+
+@pytest.mark.asyncio
+async def test_workflow_state_machine_per_request_routing_isolation():
+    pipeline = WorkflowStateMachine(
+        schema_linker_provider="groq",
+        schema_linker_model="openai/gpt-oss-20b",
+        sql_generator_provider="groq",
+        sql_generator_model="openai/gpt-oss-120b",
+        validator_provider="groq",
+        validator_model="openai/gpt-oss-120b",
+    )
+
+    with patch("app.services.pipeline.get_schema", return_value="CREATE TABLE users (id INTEGER);"):
+        with patch("app.llm.openai.OpenAILLM.generate", new_callable=AsyncMock, return_value="Hello there!"):
+            result = await pipeline.run(
+                "Hi!",
+                providers={"validator": "openai"},
+                models={"validator": "gpt-4o"},
+            )
+
+    assert result["status"] == "success"
+    assert result["providers_used"]["validator"] == "openai"
+    assert result["models_used"]["validator"] == "gpt-4o"
+    # Shared pipeline defaults must remain unmutated
+    assert pipeline.validator.provider == "groq"
+    assert pipeline.validator.model == "openai/gpt-oss-120b"
+

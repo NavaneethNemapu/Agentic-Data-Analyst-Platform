@@ -1,0 +1,4003 @@
+{
+  "meta": {
+    "train_set_size": 35,
+    "test_set_size": 35,
+    "repetitions": 3,
+    "temperature": 0.0,
+    "model_configuration": "All-Groq (Qwen-2.5-32b / Llama-3.3-70b)"
+  },
+  "conditions": {
+    "aer_off": [
+      {
+        "condition": "AER Off",
+        "aer_enabled": false,
+        "threshold": 0.35,
+        "total_queries": 35,
+        "passed": 13,
+        "accuracy": 37.1,
+        "wilson_ci": [
+          23.2,
+          53.7
+        ],
+        "avg_latency": 4.44,
+        "memory_hits": 0,
+        "memory_hit_rate": 0.0,
+        "details": [
+          {
+            "id": "test_01",
+            "question": "Tell me the number of clients living in the UK.",
+            "is_correct": true,
+            "latency": 4.22,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM customers WHERE LOWER(country) = 'uk';"
+          },
+          {
+            "id": "test_02",
+            "question": "What is the mean price for items belonging to the Clothing department?",
+            "is_correct": true,
+            "latency": 3.89,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT ROUND(AVG(price), 2) AS mean_price\nFROM products\nWHERE LOWER(category) = 'clothing';"
+          },
+          {
+            "id": "test_03",
+            "question": "Give me the total count of orders that have been Shipped.",
+            "is_correct": true,
+            "latency": 5.82,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM orders WHERE LOWER(status) = 'shipped';"
+          },
+          {
+            "id": "test_04",
+            "question": "Find the contact email for the customer named First10 Last10.",
+            "is_correct": true,
+            "latency": 7.74,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT email FROM customers WHERE LOWER(first_name) = 'first10' AND LOWER(last_name) = 'last10';"
+          },
+          {
+            "id": "test_05",
+            "question": "Show each product category together with how many products are cataloged in it, highest first.",
+            "is_correct": true,
+            "latency": 7.46,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT category, COUNT(*) AS product_count FROM products GROUP BY category ORDER BY product_count DESC;"
+          },
+          {
+            "id": "test_06",
+            "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+            "is_correct": true,
+            "latency": 3.74,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT ROUND(SUM(price), 2) AS total_price\nFROM products\nWHERE price > 50;"
+          },
+          {
+            "id": "test_07",
+            "question": "How many orders have been registered by users from Australia?",
+            "is_correct": true,
+            "latency": 7.91,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) AS order_count\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nWHERE c.country = 'Australia';"
+          },
+          {
+            "id": "test_08",
+            "question": "Retrieve names of products classified under Home & Garden.",
+            "is_correct": true,
+            "latency": 4.72,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT name FROM products WHERE LOWER(category) = 'home & garden';"
+          },
+          {
+            "id": "test_09",
+            "question": "What is the maximum unit cost among products in the Electronics group?",
+            "is_correct": true,
+            "latency": 7.27,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT MAX(cost) AS max_unit_cost FROM products WHERE LOWER(category) = 'electronics';"
+          },
+          {
+            "id": "test_10",
+            "question": "How many users registered their accounts prior to 2023-01-01?",
+            "is_correct": false,
+            "latency": 11.08,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM customers WHERE CAST(substr(signup_date, -4) AS INTEGER) < 2023;"
+          },
+          {
+            "id": "test_11",
+            "question": "Break down the number of placed orders by client nation in descending order.",
+            "is_correct": false,
+            "latency": 3.66,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_12",
+            "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+            "is_correct": false,
+            "latency": 1.91,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_13",
+            "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+            "is_correct": false,
+            "latency": 2.54,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_14",
+            "question": "What is the aggregate revenue collected from all Completed purchases?",
+            "is_correct": true,
+            "latency": 4.38,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_revenue\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.order_id\nWHERE LOWER(o.status) = 'completed';"
+          },
+          {
+            "id": "test_15",
+            "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+            "is_correct": false,
+            "latency": 2.39,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_16",
+            "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+            "is_correct": false,
+            "latency": 2.47,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_17",
+            "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+            "is_correct": false,
+            "latency": 2.8,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_18",
+            "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+            "is_correct": true,
+            "latency": 5.08,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT p.name, SUM(oi.quantity) AS total_quantity\nFROM order_items oi\nJOIN products p ON oi.product_id = p.product_id\nGROUP BY p.product_id, p.name\nORDER BY total_quantity ASC\nLIMIT 1;"
+          },
+          {
+            "id": "test_19",
+            "question": "What was the cumulative sales revenue generated during 2024?",
+            "is_correct": false,
+            "latency": 4.23,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_20",
+            "question": "Find the average order item quantity for orders currently marked as Pending.",
+            "is_correct": false,
+            "latency": 2.73,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_21",
+            "question": "Which customers have placed at least one order with a Cancelled status?",
+            "is_correct": false,
+            "latency": 4.38,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_22",
+            "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+            "is_correct": false,
+            "latency": 3.03,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_23",
+            "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+            "is_correct": true,
+            "latency": 5.44,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT\n    p.name AS product_name,\n    ROUND(SUM(oi.quantity * (oi.unit_price - p.cost)), 2) AS cumulative_net_earnings\nFROM\n    order_items oi\nJOIN\n    products p ON oi.product_id = p.product_id\nGROUP BY\n    p.name;"
+          },
+          {
+            "id": "test_24",
+            "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+            "is_correct": false,
+            "latency": 3.05,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_25",
+            "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+            "is_correct": false,
+            "latency": 4.27,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_26",
+            "question": "Find users with zero order records, providing their full names and contact email addresses.",
+            "is_correct": false,
+            "latency": 1.8,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_27",
+            "question": "Which product category produced the lowest total profit margin across all sales?",
+            "is_correct": false,
+            "latency": 3.27,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_28",
+            "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+            "is_correct": false,
+            "latency": 3.17,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_29",
+            "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+            "is_correct": false,
+            "latency": 5.35,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_30",
+            "question": "Which products generated under $1,000 in gross sales revenue?",
+            "is_correct": true,
+            "latency": 4.97,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_31",
+            "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+            "is_correct": false,
+            "latency": 5.0,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_32",
+            "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+            "is_correct": false,
+            "latency": 5.21,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_33",
+            "question": "For each country, find the single customer who placed the most total orders.",
+            "is_correct": false,
+            "latency": 3.03,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_34",
+            "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+            "is_correct": false,
+            "latency": 4.74,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_35",
+            "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+            "is_correct": false,
+            "latency": 2.83,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          }
+        ]
+      },
+      {
+        "condition": "AER Off",
+        "aer_enabled": false,
+        "threshold": 0.35,
+        "total_queries": 35,
+        "passed": 9,
+        "accuracy": 25.7,
+        "wilson_ci": [
+          14.2,
+          42.1
+        ],
+        "avg_latency": 4.35,
+        "memory_hits": 0,
+        "memory_hit_rate": 0.0,
+        "details": [
+          {
+            "id": "test_01",
+            "question": "Tell me the number of clients living in the UK.",
+            "is_correct": true,
+            "latency": 4.69,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM customers WHERE LOWER(country) = 'uk';"
+          },
+          {
+            "id": "test_02",
+            "question": "What is the mean price for items belonging to the Clothing department?",
+            "is_correct": true,
+            "latency": 4.72,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT ROUND(AVG(price), 2) AS mean_price\nFROM products\nWHERE LOWER(category) = 'clothing';"
+          },
+          {
+            "id": "test_03",
+            "question": "Give me the total count of orders that have been Shipped.",
+            "is_correct": true,
+            "latency": 7.44,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM orders WHERE LOWER(status) = 'shipped';"
+          },
+          {
+            "id": "test_04",
+            "question": "Find the contact email for the customer named First10 Last10.",
+            "is_correct": true,
+            "latency": 6.79,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT email FROM customers WHERE LOWER(first_name) = 'first10' AND LOWER(last_name) = 'last10';"
+          },
+          {
+            "id": "test_05",
+            "question": "Show each product category together with how many products are cataloged in it, highest first.",
+            "is_correct": false,
+            "latency": 4.9,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_06",
+            "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+            "is_correct": true,
+            "latency": 4.11,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT ROUND(SUM(price), 2) AS total_price FROM products WHERE price > 50;"
+          },
+          {
+            "id": "test_07",
+            "question": "How many orders have been registered by users from Australia?",
+            "is_correct": false,
+            "latency": 4.43,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_08",
+            "question": "Retrieve names of products classified under Home & Garden.",
+            "is_correct": false,
+            "latency": 3.03,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_09",
+            "question": "What is the maximum unit cost among products in the Electronics group?",
+            "is_correct": true,
+            "latency": 5.96,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT MAX(cost) FROM products WHERE LOWER(category) = 'electronics';"
+          },
+          {
+            "id": "test_10",
+            "question": "How many users registered their accounts prior to 2023-01-01?",
+            "is_correct": false,
+            "latency": 8.87,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM customers WHERE CAST(substr(signup_date, -4) AS INTEGER) < 2023;"
+          },
+          {
+            "id": "test_11",
+            "question": "Break down the number of placed orders by client nation in descending order.",
+            "is_correct": false,
+            "latency": 4.38,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_12",
+            "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+            "is_correct": false,
+            "latency": 2.42,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_13",
+            "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+            "is_correct": false,
+            "latency": 2.76,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_14",
+            "question": "What is the aggregate revenue collected from all Completed purchases?",
+            "is_correct": false,
+            "latency": 4.26,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_15",
+            "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+            "is_correct": true,
+            "latency": 5.87,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT name, ROUND(price - cost, 2) AS profit_margin\nFROM products\nORDER BY profit_margin ASC\nLIMIT 1;"
+          },
+          {
+            "id": "test_16",
+            "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+            "is_correct": false,
+            "latency": 4.46,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_17",
+            "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+            "is_correct": false,
+            "latency": 1.79,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_18",
+            "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+            "is_correct": false,
+            "latency": 5.5,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_19",
+            "question": "What was the cumulative sales revenue generated during 2024?",
+            "is_correct": false,
+            "latency": 6.89,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_20",
+            "question": "Find the average order item quantity for orders currently marked as Pending.",
+            "is_correct": false,
+            "latency": 3.72,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_21",
+            "question": "Which customers have placed at least one order with a Cancelled status?",
+            "is_correct": false,
+            "latency": 2.33,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_22",
+            "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+            "is_correct": false,
+            "latency": 2.52,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_23",
+            "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+            "is_correct": false,
+            "latency": 2.65,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_24",
+            "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+            "is_correct": false,
+            "latency": 2.77,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_25",
+            "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+            "is_correct": false,
+            "latency": 2.99,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_26",
+            "question": "Find users with zero order records, providing their full names and contact email addresses.",
+            "is_correct": true,
+            "latency": 5.0,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT c.first_name, c.last_name, c.email\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nWHERE o.order_id IS NULL;"
+          },
+          {
+            "id": "test_27",
+            "question": "Which product category produced the lowest total profit margin across all sales?",
+            "is_correct": false,
+            "latency": 2.59,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_28",
+            "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+            "is_correct": false,
+            "latency": 3.48,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_29",
+            "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+            "is_correct": false,
+            "latency": 2.61,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_30",
+            "question": "Which products generated under $1,000 in gross sales revenue?",
+            "is_correct": true,
+            "latency": 2.99,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_31",
+            "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+            "is_correct": false,
+            "latency": 7.22,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_32",
+            "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+            "is_correct": false,
+            "latency": 4.88,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_33",
+            "question": "For each country, find the single customer who placed the most total orders.",
+            "is_correct": false,
+            "latency": 5.71,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_34",
+            "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+            "is_correct": false,
+            "latency": 3.11,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_35",
+            "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+            "is_correct": false,
+            "latency": 4.42,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          }
+        ]
+      },
+      {
+        "condition": "AER Off",
+        "aer_enabled": false,
+        "threshold": 0.35,
+        "total_queries": 35,
+        "passed": 8,
+        "accuracy": 22.9,
+        "wilson_ci": [
+          12.1,
+          39.0
+        ],
+        "avg_latency": 4.06,
+        "memory_hits": 0,
+        "memory_hit_rate": 0.0,
+        "details": [
+          {
+            "id": "test_01",
+            "question": "Tell me the number of clients living in the UK.",
+            "is_correct": true,
+            "latency": 4.94,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM customers WHERE LOWER(country) = 'uk';"
+          },
+          {
+            "id": "test_02",
+            "question": "What is the mean price for items belonging to the Clothing department?",
+            "is_correct": true,
+            "latency": 4.77,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT ROUND(AVG(price), 2) AS mean_price\nFROM products\nWHERE LOWER(category) = 'clothing';"
+          },
+          {
+            "id": "test_03",
+            "question": "Give me the total count of orders that have been Shipped.",
+            "is_correct": true,
+            "latency": 6.44,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM orders WHERE LOWER(status) = 'shipped';"
+          },
+          {
+            "id": "test_04",
+            "question": "Find the contact email for the customer named First10 Last10.",
+            "is_correct": false,
+            "latency": 4.11,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_05",
+            "question": "Show each product category together with how many products are cataloged in it, highest first.",
+            "is_correct": false,
+            "latency": 2.16,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_06",
+            "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+            "is_correct": false,
+            "latency": 3.99,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_07",
+            "question": "How many orders have been registered by users from Australia?",
+            "is_correct": false,
+            "latency": 4.79,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_08",
+            "question": "Retrieve names of products classified under Home & Garden.",
+            "is_correct": false,
+            "latency": 2.59,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_09",
+            "question": "What is the maximum unit cost among products in the Electronics group?",
+            "is_correct": true,
+            "latency": 5.0,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT MAX(cost) FROM products WHERE LOWER(category) = 'electronics';"
+          },
+          {
+            "id": "test_10",
+            "question": "How many users registered their accounts prior to 2023-01-01?",
+            "is_correct": false,
+            "latency": 9.67,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_11",
+            "question": "Break down the number of placed orders by client nation in descending order.",
+            "is_correct": false,
+            "latency": 4.76,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_12",
+            "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+            "is_correct": false,
+            "latency": 2.62,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_13",
+            "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+            "is_correct": false,
+            "latency": 2.28,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_14",
+            "question": "What is the aggregate revenue collected from all Completed purchases?",
+            "is_correct": false,
+            "latency": 1.83,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_15",
+            "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+            "is_correct": true,
+            "latency": 4.4,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT name, ROUND(price - cost, 2) AS profit_margin\nFROM products\nORDER BY profit_margin ASC\nLIMIT 1;"
+          },
+          {
+            "id": "test_16",
+            "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+            "is_correct": false,
+            "latency": 2.71,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_17",
+            "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+            "is_correct": true,
+            "latency": 5.41,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT c.country, SUM(oi.quantity) AS total_units\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nJOIN order_items oi ON o.order_id = oi.order_id\nGROUP BY c.country\nORDER BY total_units DESC;"
+          },
+          {
+            "id": "test_18",
+            "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+            "is_correct": false,
+            "latency": 5.94,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_19",
+            "question": "What was the cumulative sales revenue generated during 2024?",
+            "is_correct": false,
+            "latency": 4.67,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_20",
+            "question": "Find the average order item quantity for orders currently marked as Pending.",
+            "is_correct": false,
+            "latency": 4.96,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT ROUND(AVG(oi.quantity), 2) AS avg_quantity\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.order_id\nWHERE LOWER(o.status) = 'pending';"
+          },
+          {
+            "id": "test_21",
+            "question": "Which customers have placed at least one order with a Cancelled status?",
+            "is_correct": false,
+            "latency": 6.53,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_22",
+            "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+            "is_correct": false,
+            "latency": 4.0,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_23",
+            "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+            "is_correct": true,
+            "latency": 5.92,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT p.name AS product_name,\n       ROUND(SUM(oi.quantity * (oi.unit_price - p.cost)), 2) AS net_earnings\nFROM order_items oi\nJOIN products p ON oi.product_id = p.product_id\nGROUP BY p.name;"
+          },
+          {
+            "id": "test_24",
+            "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+            "is_correct": false,
+            "latency": 3.18,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_25",
+            "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+            "is_correct": false,
+            "latency": 2.45,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_26",
+            "question": "Find users with zero order records, providing their full names and contact email addresses.",
+            "is_correct": false,
+            "latency": 4.75,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_27",
+            "question": "Which product category produced the lowest total profit margin across all sales?",
+            "is_correct": false,
+            "latency": 3.45,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_28",
+            "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+            "is_correct": false,
+            "latency": 3.11,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_29",
+            "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+            "is_correct": false,
+            "latency": 3.48,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_30",
+            "question": "Which products generated under $1,000 in gross sales revenue?",
+            "is_correct": true,
+            "latency": 6.07,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_31",
+            "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+            "is_correct": false,
+            "latency": 2.17,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_32",
+            "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+            "is_correct": false,
+            "latency": 1.78,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_33",
+            "question": "For each country, find the single customer who placed the most total orders.",
+            "is_correct": false,
+            "latency": 2.45,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_34",
+            "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+            "is_correct": false,
+            "latency": 2.27,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_35",
+            "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+            "is_correct": false,
+            "latency": 2.63,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          }
+        ]
+      }
+    ],
+    "aer_cold_start": [
+      {
+        "condition": "AER On (Cold Start)",
+        "aer_enabled": true,
+        "threshold": 0.35,
+        "total_queries": 35,
+        "passed": 7,
+        "accuracy": 20.0,
+        "wilson_ci": [
+          10.0,
+          35.9
+        ],
+        "avg_latency": 4.18,
+        "memory_hits": 2,
+        "memory_hit_rate": 5.7,
+        "details": [
+          {
+            "id": "test_01",
+            "question": "Tell me the number of clients living in the UK.",
+            "is_correct": false,
+            "latency": 2.9,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_02",
+            "question": "What is the mean price for items belonging to the Clothing department?",
+            "is_correct": false,
+            "latency": 2.72,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_03",
+            "question": "Give me the total count of orders that have been Shipped.",
+            "is_correct": true,
+            "latency": 4.92,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM orders WHERE LOWER(status) = 'shipped';"
+          },
+          {
+            "id": "test_04",
+            "question": "Find the contact email for the customer named First10 Last10.",
+            "is_correct": false,
+            "latency": 4.35,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_05",
+            "question": "Show each product category together with how many products are cataloged in it, highest first.",
+            "is_correct": false,
+            "latency": 3.62,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_06",
+            "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+            "is_correct": true,
+            "latency": 4.72,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT ROUND(SUM(price), 2) AS total_price\nFROM products\nWHERE price > 50;"
+          },
+          {
+            "id": "test_07",
+            "question": "How many orders have been registered by users from Australia?",
+            "is_correct": false,
+            "latency": 5.22,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_08",
+            "question": "Retrieve names of products classified under Home & Garden.",
+            "is_correct": true,
+            "latency": 4.95,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT name FROM products WHERE LOWER(category) = 'home & garden';"
+          },
+          {
+            "id": "test_09",
+            "question": "What is the maximum unit cost among products in the Electronics group?",
+            "is_correct": false,
+            "latency": 1.59,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_10",
+            "question": "How many users registered their accounts prior to 2023-01-01?",
+            "is_correct": false,
+            "latency": 2.0,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_11",
+            "question": "Break down the number of placed orders by client nation in descending order.",
+            "is_correct": false,
+            "latency": 2.09,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_12",
+            "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+            "is_correct": false,
+            "latency": 3.03,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_13",
+            "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+            "is_correct": false,
+            "latency": 3.07,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_14",
+            "question": "What is the aggregate revenue collected from all Completed purchases?",
+            "is_correct": false,
+            "latency": 2.27,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_15",
+            "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+            "is_correct": true,
+            "latency": 6.39,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT name, ROUND(price - cost, 2) AS profit_margin\nFROM products\nORDER BY profit_margin ASC\nLIMIT 1;"
+          },
+          {
+            "id": "test_16",
+            "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+            "is_correct": false,
+            "latency": 3.93,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_17",
+            "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+            "is_correct": false,
+            "latency": 2.14,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_18",
+            "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+            "is_correct": false,
+            "latency": 1.74,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_19",
+            "question": "What was the cumulative sales revenue generated during 2024?",
+            "is_correct": true,
+            "latency": 5.42,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT ROUND(SUM(quantity * unit_price), 2) AS total_revenue\nFROM order_items\nJOIN orders ON order_items.order_id = orders.order_id\nWHERE order_date BETWEEN '2024-01-01' AND '2024-12-31';"
+          },
+          {
+            "id": "test_20",
+            "question": "Find the average order item quantity for orders currently marked as Pending.",
+            "is_correct": false,
+            "latency": 5.83,
+            "memory_hit": true,
+            "exemplars_count": 1,
+            "generated_sql": "SELECT ROUND(AVG(quantity), 2) AS avg_quantity\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.order_id\nWHERE LOWER(o.status) = 'pending';"
+          },
+          {
+            "id": "test_21",
+            "question": "Which customers have placed at least one order with a Cancelled status?",
+            "is_correct": false,
+            "latency": 4.75,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_22",
+            "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+            "is_correct": true,
+            "latency": 5.63,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_gross_revenue\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nJOIN order_items oi ON o.order_id = oi.order_id\nWHERE LOWER(c.country) = 'germany';"
+          },
+          {
+            "id": "test_23",
+            "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+            "is_correct": false,
+            "latency": 4.63,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_24",
+            "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+            "is_correct": false,
+            "latency": 3.94,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_25",
+            "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+            "is_correct": false,
+            "latency": 3.8,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_26",
+            "question": "Find users with zero order records, providing their full names and contact email addresses.",
+            "is_correct": false,
+            "latency": 5.52,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT first_name || ' ' || last_name AS full_name, email\nFROM customers\nLEFT JOIN orders ON customers.customer_id = orders.customer_id\nWHERE orders.order_id IS NULL;"
+          },
+          {
+            "id": "test_27",
+            "question": "Which product category produced the lowest total profit margin across all sales?",
+            "is_correct": false,
+            "latency": 4.45,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_28",
+            "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+            "is_correct": false,
+            "latency": 3.88,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_29",
+            "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+            "is_correct": false,
+            "latency": 3.58,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_30",
+            "question": "Which products generated under $1,000 in gross sales revenue?",
+            "is_correct": true,
+            "latency": 9.53,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_31",
+            "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+            "is_correct": false,
+            "latency": 4.47,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_32",
+            "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+            "is_correct": false,
+            "latency": 2.72,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_33",
+            "question": "For each country, find the single customer who placed the most total orders.",
+            "is_correct": false,
+            "latency": 4.22,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_34",
+            "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+            "is_correct": false,
+            "latency": 6.73,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_35",
+            "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+            "is_correct": false,
+            "latency": 5.48,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          }
+        ]
+      },
+      {
+        "condition": "AER On (Cold Start)",
+        "aer_enabled": true,
+        "threshold": 0.35,
+        "total_queries": 35,
+        "passed": 8,
+        "accuracy": 22.9,
+        "wilson_ci": [
+          12.1,
+          39.0
+        ],
+        "avg_latency": 3.46,
+        "memory_hits": 3,
+        "memory_hit_rate": 8.6,
+        "details": [
+          {
+            "id": "test_01",
+            "question": "Tell me the number of clients living in the UK.",
+            "is_correct": true,
+            "latency": 5.23,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM customers WHERE LOWER(country) = 'uk';"
+          },
+          {
+            "id": "test_02",
+            "question": "What is the mean price for items belonging to the Clothing department?",
+            "is_correct": false,
+            "latency": 3.82,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_03",
+            "question": "Give me the total count of orders that have been Shipped.",
+            "is_correct": true,
+            "latency": 4.96,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM orders WHERE LOWER(status) = 'shipped';"
+          },
+          {
+            "id": "test_04",
+            "question": "Find the contact email for the customer named First10 Last10.",
+            "is_correct": false,
+            "latency": 3.31,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_05",
+            "question": "Show each product category together with how many products are cataloged in it, highest first.",
+            "is_correct": false,
+            "latency": 4.1,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_06",
+            "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+            "is_correct": true,
+            "latency": 5.13,
+            "memory_hit": true,
+            "exemplars_count": 1,
+            "generated_sql": "SELECT ROUND(SUM(price), 2) AS total_price FROM products WHERE price > 50;"
+          },
+          {
+            "id": "test_07",
+            "question": "How many orders have been registered by users from Australia?",
+            "is_correct": false,
+            "latency": 2.38,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_08",
+            "question": "Retrieve names of products classified under Home & Garden.",
+            "is_correct": false,
+            "latency": 3.62,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_09",
+            "question": "What is the maximum unit cost among products in the Electronics group?",
+            "is_correct": true,
+            "latency": 5.75,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT MAX(cost) AS max_unit_cost FROM products WHERE LOWER(category) = 'electronics';"
+          },
+          {
+            "id": "test_10",
+            "question": "How many users registered their accounts prior to 2023-01-01?",
+            "is_correct": false,
+            "latency": 4.14,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_11",
+            "question": "Break down the number of placed orders by client nation in descending order.",
+            "is_correct": false,
+            "latency": 2.18,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_12",
+            "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+            "is_correct": false,
+            "latency": 2.86,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_13",
+            "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+            "is_correct": true,
+            "latency": 4.99,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT p.name, SUM(oi.quantity) AS total_quantity\nFROM order_items oi\nJOIN products p ON oi.product_id = p.product_id\nGROUP BY p.name\nORDER BY total_quantity DESC\nLIMIT 5;"
+          },
+          {
+            "id": "test_14",
+            "question": "What is the aggregate revenue collected from all Completed purchases?",
+            "is_correct": false,
+            "latency": 3.99,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_15",
+            "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+            "is_correct": false,
+            "latency": 2.95,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_16",
+            "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+            "is_correct": false,
+            "latency": 2.13,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_17",
+            "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+            "is_correct": true,
+            "latency": 5.19,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT\n  c.country,\n  SUM(oi.quantity) AS total_units\nFROM\n  customers c\nJOIN\n  orders o ON c.customer_id = o.customer_id\nJOIN\n  order_items oi ON o.order_id = oi.order_id\nGROUP BY\n  c.country\nORDER BY\n  total_units DESC;"
+          },
+          {
+            "id": "test_18",
+            "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+            "is_correct": false,
+            "latency": 2.6,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_19",
+            "question": "What was the cumulative sales revenue generated during 2024?",
+            "is_correct": false,
+            "latency": 2.9,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_20",
+            "question": "Find the average order item quantity for orders currently marked as Pending.",
+            "is_correct": false,
+            "latency": 3.08,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_21",
+            "question": "Which customers have placed at least one order with a Cancelled status?",
+            "is_correct": false,
+            "latency": 5.19,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_22",
+            "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+            "is_correct": false,
+            "latency": 3.61,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_23",
+            "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+            "is_correct": true,
+            "latency": 5.2,
+            "memory_hit": true,
+            "exemplars_count": 1,
+            "generated_sql": "SELECT p.name, ROUND(SUM(oi.quantity * (oi.unit_price - p.cost)), 2) AS cumulative_net_earnings\nFROM order_items oi\nJOIN products p ON oi.product_id = p.product_id\nGROUP BY p.name;"
+          },
+          {
+            "id": "test_24",
+            "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+            "is_correct": false,
+            "latency": 2.13,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_25",
+            "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+            "is_correct": false,
+            "latency": 1.34,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_26",
+            "question": "Find users with zero order records, providing their full names and contact email addresses.",
+            "is_correct": false,
+            "latency": 1.69,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_27",
+            "question": "Which product category produced the lowest total profit margin across all sales?",
+            "is_correct": false,
+            "latency": 2.23,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_28",
+            "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+            "is_correct": false,
+            "latency": 2.79,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_29",
+            "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+            "is_correct": false,
+            "latency": 2.47,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_30",
+            "question": "Which products generated under $1,000 in gross sales revenue?",
+            "is_correct": true,
+            "latency": 2.93,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_31",
+            "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+            "is_correct": false,
+            "latency": 3.24,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_32",
+            "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+            "is_correct": false,
+            "latency": 2.82,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_33",
+            "question": "For each country, find the single customer who placed the most total orders.",
+            "is_correct": false,
+            "latency": 3.27,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_34",
+            "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+            "is_correct": false,
+            "latency": 4.79,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_35",
+            "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+            "is_correct": false,
+            "latency": 2.04,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          }
+        ]
+      },
+      {
+        "condition": "AER On (Cold Start)",
+        "aer_enabled": true,
+        "threshold": 0.35,
+        "total_queries": 35,
+        "passed": 5,
+        "accuracy": 14.3,
+        "wilson_ci": [
+          6.3,
+          29.4
+        ],
+        "avg_latency": 3.0,
+        "memory_hits": 1,
+        "memory_hit_rate": 2.9,
+        "details": [
+          {
+            "id": "test_01",
+            "question": "Tell me the number of clients living in the UK.",
+            "is_correct": true,
+            "latency": 4.07,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT COUNT(*) FROM customers WHERE LOWER(country) = 'uk';"
+          },
+          {
+            "id": "test_02",
+            "question": "What is the mean price for items belonging to the Clothing department?",
+            "is_correct": false,
+            "latency": 2.79,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_03",
+            "question": "Give me the total count of orders that have been Shipped.",
+            "is_correct": false,
+            "latency": 2.3,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_04",
+            "question": "Find the contact email for the customer named First10 Last10.",
+            "is_correct": false,
+            "latency": 2.82,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_05",
+            "question": "Show each product category together with how many products are cataloged in it, highest first.",
+            "is_correct": false,
+            "latency": 3.8,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_06",
+            "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+            "is_correct": false,
+            "latency": 2.14,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_07",
+            "question": "How many orders have been registered by users from Australia?",
+            "is_correct": false,
+            "latency": 3.89,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_08",
+            "question": "Retrieve names of products classified under Home & Garden.",
+            "is_correct": true,
+            "latency": 3.53,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT name FROM products WHERE LOWER(category) = 'home & garden';"
+          },
+          {
+            "id": "test_09",
+            "question": "What is the maximum unit cost among products in the Electronics group?",
+            "is_correct": false,
+            "latency": 2.01,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_10",
+            "question": "How many users registered their accounts prior to 2023-01-01?",
+            "is_correct": false,
+            "latency": 2.03,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_11",
+            "question": "Break down the number of placed orders by client nation in descending order.",
+            "is_correct": false,
+            "latency": 2.64,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_12",
+            "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+            "is_correct": true,
+            "latency": 3.87,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT\n  p.category,\n  ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_sales\nFROM\n  orders o\nJOIN\n  order_items oi ON o.order_id = oi.order_id\nJOIN\n  products p ON oi.product_id = p.product_id\nGROUP BY\n  p.category\nORDER BY\n  total_sales DESC;"
+          },
+          {
+            "id": "test_13",
+            "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+            "is_correct": false,
+            "latency": 2.03,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_14",
+            "question": "What is the aggregate revenue collected from all Completed purchases?",
+            "is_correct": false,
+            "latency": 2.4,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_15",
+            "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+            "is_correct": false,
+            "latency": 2.0,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_16",
+            "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+            "is_correct": false,
+            "latency": 1.74,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_17",
+            "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+            "is_correct": false,
+            "latency": 3.02,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_18",
+            "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+            "is_correct": false,
+            "latency": 2.77,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_19",
+            "question": "What was the cumulative sales revenue generated during 2024?",
+            "is_correct": false,
+            "latency": 2.11,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_20",
+            "question": "Find the average order item quantity for orders currently marked as Pending.",
+            "is_correct": false,
+            "latency": 3.95,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT ROUND(AVG(oi.quantity), 2) AS avg_quantity\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.order_id\nWHERE LOWER(o.status) = 'pending';"
+          },
+          {
+            "id": "test_21",
+            "question": "Which customers have placed at least one order with a Cancelled status?",
+            "is_correct": false,
+            "latency": 2.02,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_22",
+            "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+            "is_correct": false,
+            "latency": 1.92,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_23",
+            "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+            "is_correct": false,
+            "latency": 1.36,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_24",
+            "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+            "is_correct": false,
+            "latency": 2.35,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_25",
+            "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+            "is_correct": true,
+            "latency": 4.3,
+            "memory_hit": true,
+            "exemplars_count": 1,
+            "generated_sql": "SELECT COUNT(DISTINCT o.order_id) AS shipped_electronics_orders\nFROM orders o\nJOIN order_items oi ON o.order_id = oi.order_id\nJOIN products p ON oi.product_id = p.product_id\nWHERE LOWER(o.status) = 'shipped'\n  AND LOWER(p.category) = 'electronics';"
+          },
+          {
+            "id": "test_26",
+            "question": "Find users with zero order records, providing their full names and contact email addresses.",
+            "is_correct": false,
+            "latency": 1.58,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_27",
+            "question": "Which product category produced the lowest total profit margin across all sales?",
+            "is_correct": false,
+            "latency": 2.72,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_28",
+            "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+            "is_correct": false,
+            "latency": 2.2,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_29",
+            "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+            "is_correct": false,
+            "latency": 2.84,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_30",
+            "question": "Which products generated under $1,000 in gross sales revenue?",
+            "is_correct": true,
+            "latency": 1.97,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_31",
+            "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+            "is_correct": false,
+            "latency": 2.76,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_32",
+            "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+            "is_correct": false,
+            "latency": 9.15,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_33",
+            "question": "For each country, find the single customer who placed the most total orders.",
+            "is_correct": false,
+            "latency": 5.87,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_34",
+            "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+            "is_correct": false,
+            "latency": 3.28,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_35",
+            "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+            "is_correct": false,
+            "latency": 4.97,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          }
+        ]
+      }
+    ],
+    "aer_warm_bank": [
+      {
+        "condition": "AER On (Warm Bank)",
+        "aer_enabled": true,
+        "threshold": 0.35,
+        "total_queries": 35,
+        "passed": 12,
+        "accuracy": 34.3,
+        "wilson_ci": [
+          20.8,
+          50.8
+        ],
+        "avg_latency": 4.55,
+        "memory_hits": 12,
+        "memory_hit_rate": 34.3,
+        "details": [
+          {
+            "id": "test_01",
+            "question": "Tell me the number of clients living in the UK.",
+            "is_correct": true,
+            "latency": 5.36,
+            "memory_hit": true,
+            "exemplars_count": 1,
+            "generated_sql": "SELECT COUNT(*) AS customer_count FROM customers WHERE LOWER(country) = 'uk';"
+          },
+          {
+            "id": "test_02",
+            "question": "What is the mean price for items belonging to the Clothing department?",
+            "is_correct": true,
+            "latency": 4.87,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT round(avg(price), 2) AS mean_price FROM products WHERE LOWER(category) = 'clothing';"
+          },
+          {
+            "id": "test_03",
+            "question": "Give me the total count of orders that have been Shipped.",
+            "is_correct": false,
+            "latency": 3.83,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_04",
+            "question": "Find the contact email for the customer named First10 Last10.",
+            "is_correct": true,
+            "latency": 5.1,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT email FROM customers WHERE LOWER(first_name) = 'first10' AND LOWER(last_name) = 'last10';"
+          },
+          {
+            "id": "test_05",
+            "question": "Show each product category together with how many products are cataloged in it, highest first.",
+            "is_correct": false,
+            "latency": 5.44,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_06",
+            "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+            "is_correct": true,
+            "latency": 5.12,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT round(sum(price), 2) FROM products WHERE price > 50;"
+          },
+          {
+            "id": "test_07",
+            "question": "How many orders have been registered by users from Australia?",
+            "is_correct": false,
+            "latency": 4.1,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_08",
+            "question": "Retrieve names of products classified under Home & Garden.",
+            "is_correct": false,
+            "latency": 3.83,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_09",
+            "question": "What is the maximum unit cost among products in the Electronics group?",
+            "is_correct": true,
+            "latency": 5.88,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT MAX(cost) FROM products WHERE LOWER(category) = 'electronics';"
+          },
+          {
+            "id": "test_10",
+            "question": "How many users registered their accounts prior to 2023-01-01?",
+            "is_correct": false,
+            "latency": 4.42,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_11",
+            "question": "Break down the number of placed orders by client nation in descending order.",
+            "is_correct": true,
+            "latency": 5.95,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT c.country, COUNT(o.order_id) AS order_count\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.country\nORDER BY order_count DESC;"
+          },
+          {
+            "id": "test_12",
+            "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+            "is_correct": false,
+            "latency": 4.58,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_13",
+            "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+            "is_correct": false,
+            "latency": 4.49,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_14",
+            "question": "What is the aggregate revenue collected from all Completed purchases?",
+            "is_correct": false,
+            "latency": 3.38,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_15",
+            "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+            "is_correct": true,
+            "latency": 6.7,
+            "memory_hit": true,
+            "exemplars_count": 1,
+            "generated_sql": "SELECT name, ROUND(price - cost, 2) AS profit_margin\nFROM products\nORDER BY profit_margin ASC\nLIMIT 1"
+          },
+          {
+            "id": "test_16",
+            "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+            "is_correct": false,
+            "latency": 6.05,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT c.first_name || ' ' || c.last_name AS full_name, o.order_date\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nORDER BY o.order_date ASC\nLIMIT 1;"
+          },
+          {
+            "id": "test_17",
+            "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+            "is_correct": false,
+            "latency": 3.68,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_18",
+            "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+            "is_correct": true,
+            "latency": 5.2,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT p.name, SUM(oi.quantity) AS total_quantity\nFROM order_items oi\nJOIN products p ON oi.product_id = p.product_id\nGROUP BY p.product_id, p.name\nORDER BY total_quantity ASC\nLIMIT 1;"
+          },
+          {
+            "id": "test_19",
+            "question": "What was the cumulative sales revenue generated during 2024?",
+            "is_correct": false,
+            "latency": 4.56,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_20",
+            "question": "Find the average order item quantity for orders currently marked as Pending.",
+            "is_correct": false,
+            "latency": 2.93,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_21",
+            "question": "Which customers have placed at least one order with a Cancelled status?",
+            "is_correct": false,
+            "latency": 5.37,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_22",
+            "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+            "is_correct": true,
+            "latency": 5.65,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT round(sum(oi.quantity * oi.unit_price), 2) AS total_gross_revenue\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nJOIN order_items oi ON o.order_id = oi.order_id\nWHERE LOWER(c.country) = 'germany';"
+          },
+          {
+            "id": "test_23",
+            "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+            "is_correct": false,
+            "latency": 2.54,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_24",
+            "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+            "is_correct": false,
+            "latency": 2.46,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_25",
+            "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+            "is_correct": false,
+            "latency": 3.64,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_26",
+            "question": "Find users with zero order records, providing their full names and contact email addresses.",
+            "is_correct": true,
+            "latency": 5.06,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT c.first_name, c.last_name, c.email\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nWHERE o.order_id IS NULL;"
+          },
+          {
+            "id": "test_27",
+            "question": "Which product category produced the lowest total profit margin across all sales?",
+            "is_correct": false,
+            "latency": 3.06,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_28",
+            "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+            "is_correct": false,
+            "latency": 3.04,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_29",
+            "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+            "is_correct": false,
+            "latency": 3.98,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_30",
+            "question": "Which products generated under $1,000 in gross sales revenue?",
+            "is_correct": true,
+            "latency": 5.28,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_31",
+            "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+            "is_correct": false,
+            "latency": 5.74,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_32",
+            "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+            "is_correct": false,
+            "latency": 5.08,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_33",
+            "question": "For each country, find the single customer who placed the most total orders.",
+            "is_correct": false,
+            "latency": 3.1,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_34",
+            "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+            "is_correct": true,
+            "latency": 5.6,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT round((SELECT sum(oi.quantity * oi.unit_price) FROM orders o JOIN order_items oi ON o.order_id = oi.order_id WHERE lower(o.status) = 'shipped') * 100.0 / (SELECT sum(quantity * unit_price) FROM order_items), 2) AS shipped_rev_pct;"
+          },
+          {
+            "id": "test_35",
+            "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+            "is_correct": false,
+            "latency": 4.03,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          }
+        ]
+      },
+      {
+        "condition": "AER On (Warm Bank)",
+        "aer_enabled": true,
+        "threshold": 0.35,
+        "total_queries": 35,
+        "passed": 7,
+        "accuracy": 20.0,
+        "wilson_ci": [
+          10.0,
+          35.9
+        ],
+        "avg_latency": 4.92,
+        "memory_hits": 5,
+        "memory_hit_rate": 14.3,
+        "details": [
+          {
+            "id": "test_01",
+            "question": "Tell me the number of clients living in the UK.",
+            "is_correct": true,
+            "latency": 5.33,
+            "memory_hit": true,
+            "exemplars_count": 1,
+            "generated_sql": "SELECT COUNT(*) AS customer_count FROM customers WHERE LOWER(country) = 'uk';"
+          },
+          {
+            "id": "test_02",
+            "question": "What is the mean price for items belonging to the Clothing department?",
+            "is_correct": false,
+            "latency": 4.74,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_03",
+            "question": "Give me the total count of orders that have been Shipped.",
+            "is_correct": false,
+            "latency": 2.72,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_04",
+            "question": "Find the contact email for the customer named First10 Last10.",
+            "is_correct": false,
+            "latency": 3.07,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_05",
+            "question": "Show each product category together with how many products are cataloged in it, highest first.",
+            "is_correct": true,
+            "latency": 7.66,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT category, COUNT(*) AS product_count FROM products GROUP BY category ORDER BY product_count DESC"
+          },
+          {
+            "id": "test_06",
+            "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+            "is_correct": true,
+            "latency": 6.63,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT round(sum(price), 2) FROM products WHERE price > 50;"
+          },
+          {
+            "id": "test_07",
+            "question": "How many orders have been registered by users from Australia?",
+            "is_correct": false,
+            "latency": 4.3,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_08",
+            "question": "Retrieve names of products classified under Home & Garden.",
+            "is_correct": true,
+            "latency": 5.45,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT name FROM products WHERE LOWER(category) = 'home & garden';"
+          },
+          {
+            "id": "test_09",
+            "question": "What is the maximum unit cost among products in the Electronics group?",
+            "is_correct": false,
+            "latency": 4.44,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_10",
+            "question": "How many users registered their accounts prior to 2023-01-01?",
+            "is_correct": false,
+            "latency": 3.94,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_11",
+            "question": "Break down the number of placed orders by client nation in descending order.",
+            "is_correct": false,
+            "latency": 3.29,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_12",
+            "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+            "is_correct": true,
+            "latency": 5.91,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT p.category, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_sales\nFROM orders o\nJOIN order_items oi ON o.order_id = oi.order_id\nJOIN products p ON oi.product_id = p.product_id\nGROUP BY p.category\nORDER BY total_sales DESC;"
+          },
+          {
+            "id": "test_13",
+            "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+            "is_correct": false,
+            "latency": 5.64,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_14",
+            "question": "What is the aggregate revenue collected from all Completed purchases?",
+            "is_correct": false,
+            "latency": 4.18,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_15",
+            "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+            "is_correct": true,
+            "latency": 4.96,
+            "memory_hit": true,
+            "exemplars_count": 1,
+            "generated_sql": "SELECT name, ROUND(price - cost, 2) AS profit_margin\nFROM products\nORDER BY profit_margin ASC\nLIMIT 1"
+          },
+          {
+            "id": "test_16",
+            "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+            "is_correct": false,
+            "latency": 4.62,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_17",
+            "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+            "is_correct": false,
+            "latency": 4.6,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_18",
+            "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+            "is_correct": false,
+            "latency": 2.98,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_19",
+            "question": "What was the cumulative sales revenue generated during 2024?",
+            "is_correct": false,
+            "latency": 6.84,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_20",
+            "question": "Find the average order item quantity for orders currently marked as Pending.",
+            "is_correct": false,
+            "latency": 5.35,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_21",
+            "question": "Which customers have placed at least one order with a Cancelled status?",
+            "is_correct": false,
+            "latency": 4.72,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_22",
+            "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+            "is_correct": false,
+            "latency": 4.0,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_23",
+            "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+            "is_correct": false,
+            "latency": 5.83,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_24",
+            "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+            "is_correct": false,
+            "latency": 7.38,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_25",
+            "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+            "is_correct": false,
+            "latency": 2.39,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_26",
+            "question": "Find users with zero order records, providing their full names and contact email addresses.",
+            "is_correct": false,
+            "latency": 4.55,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_27",
+            "question": "Which product category produced the lowest total profit margin across all sales?",
+            "is_correct": false,
+            "latency": 2.78,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_28",
+            "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+            "is_correct": false,
+            "latency": 4.52,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_29",
+            "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+            "is_correct": false,
+            "latency": 5.27,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_30",
+            "question": "Which products generated under $1,000 in gross sales revenue?",
+            "is_correct": true,
+            "latency": 5.79,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_31",
+            "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+            "is_correct": false,
+            "latency": 7.74,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_32",
+            "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+            "is_correct": false,
+            "latency": 3.4,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_33",
+            "question": "For each country, find the single customer who placed the most total orders.",
+            "is_correct": false,
+            "latency": 5.5,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_34",
+            "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+            "is_correct": false,
+            "latency": 3.77,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_35",
+            "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+            "is_correct": false,
+            "latency": 7.92,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          }
+        ]
+      },
+      {
+        "condition": "AER On (Warm Bank)",
+        "aer_enabled": true,
+        "threshold": 0.35,
+        "total_queries": 35,
+        "passed": 14,
+        "accuracy": 40.0,
+        "wilson_ci": [
+          25.6,
+          56.4
+        ],
+        "avg_latency": 4.91,
+        "memory_hits": 13,
+        "memory_hit_rate": 37.1,
+        "details": [
+          {
+            "id": "test_01",
+            "question": "Tell me the number of clients living in the UK.",
+            "is_correct": false,
+            "latency": 3.16,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_02",
+            "question": "What is the mean price for items belonging to the Clothing department?",
+            "is_correct": true,
+            "latency": 7.45,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT round(avg(price), 2) AS mean_price FROM products WHERE LOWER(category) = 'clothing';"
+          },
+          {
+            "id": "test_03",
+            "question": "Give me the total count of orders that have been Shipped.",
+            "is_correct": true,
+            "latency": 5.17,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT COUNT(*) FROM orders WHERE LOWER(status) = 'shipped'"
+          },
+          {
+            "id": "test_04",
+            "question": "Find the contact email for the customer named First10 Last10.",
+            "is_correct": true,
+            "latency": 5.92,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT email FROM customers WHERE LOWER(first_name) = 'first10' AND LOWER(last_name) = 'last10';"
+          },
+          {
+            "id": "test_05",
+            "question": "Show each product category together with how many products are cataloged in it, highest first.",
+            "is_correct": true,
+            "latency": 7.93,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT category, COUNT(*) AS product_count FROM products GROUP BY category ORDER BY product_count DESC"
+          },
+          {
+            "id": "test_06",
+            "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+            "is_correct": true,
+            "latency": 5.53,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT round(sum(price), 2) FROM products WHERE price > 50;"
+          },
+          {
+            "id": "test_07",
+            "question": "How many orders have been registered by users from Australia?",
+            "is_correct": true,
+            "latency": 10.7,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT COUNT(*) AS order_count\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nWHERE LOWER(c.country) = 'australia';"
+          },
+          {
+            "id": "test_08",
+            "question": "Retrieve names of products classified under Home & Garden.",
+            "is_correct": true,
+            "latency": 7.04,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": "SELECT name FROM products WHERE LOWER(category) = 'home & garden';"
+          },
+          {
+            "id": "test_09",
+            "question": "What is the maximum unit cost among products in the Electronics group?",
+            "is_correct": true,
+            "latency": 5.9,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT MAX(cost) AS max_unit_cost FROM products WHERE LOWER(category) = 'electronics';"
+          },
+          {
+            "id": "test_10",
+            "question": "How many users registered their accounts prior to 2023-01-01?",
+            "is_correct": false,
+            "latency": 4.01,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_11",
+            "question": "Break down the number of placed orders by client nation in descending order.",
+            "is_correct": true,
+            "latency": 5.62,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT c.country, COUNT(o.order_id) AS order_count\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.country\nORDER BY order_count DESC;"
+          },
+          {
+            "id": "test_12",
+            "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+            "is_correct": false,
+            "latency": 4.51,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_13",
+            "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+            "is_correct": false,
+            "latency": 4.02,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_14",
+            "question": "What is the aggregate revenue collected from all Completed purchases?",
+            "is_correct": false,
+            "latency": 3.52,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_15",
+            "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+            "is_correct": true,
+            "latency": 5.51,
+            "memory_hit": true,
+            "exemplars_count": 1,
+            "generated_sql": "SELECT name, ROUND(price - cost, 2) AS profit_margin\nFROM products\nORDER BY profit_margin ASC\nLIMIT 1"
+          },
+          {
+            "id": "test_16",
+            "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+            "is_correct": false,
+            "latency": 10.97,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT customers.first_name || ' ' || customers.last_name AS full_name,\n       orders.order_date\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nORDER BY orders.order_date ASC\nLIMIT 1;"
+          },
+          {
+            "id": "test_17",
+            "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+            "is_correct": false,
+            "latency": 2.64,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_18",
+            "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+            "is_correct": false,
+            "latency": 2.62,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_19",
+            "question": "What was the cumulative sales revenue generated during 2024?",
+            "is_correct": false,
+            "latency": 4.24,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_20",
+            "question": "Find the average order item quantity for orders currently marked as Pending.",
+            "is_correct": false,
+            "latency": 3.16,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_21",
+            "question": "Which customers have placed at least one order with a Cancelled status?",
+            "is_correct": false,
+            "latency": 7.74,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_22",
+            "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+            "is_correct": true,
+            "latency": 5.84,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT round(sum(oi.quantity * oi.unit_price), 2) AS total_gross_revenue\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nJOIN order_items oi ON o.order_id = oi.order_id\nWHERE lower(c.country) = 'germany';"
+          },
+          {
+            "id": "test_23",
+            "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+            "is_correct": false,
+            "latency": 3.84,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_24",
+            "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+            "is_correct": false,
+            "latency": 3.43,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_25",
+            "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+            "is_correct": true,
+            "latency": 5.65,
+            "memory_hit": true,
+            "exemplars_count": 2,
+            "generated_sql": "SELECT COUNT(DISTINCT o.order_id) AS shipped_electronics_orders\nFROM orders o\nJOIN order_items oi ON o.order_id = oi.order_id\nJOIN products p ON oi.product_id = p.product_id\nWHERE LOWER(o.status) = 'shipped'\n  AND LOWER(p.category) = 'electronics';"
+          },
+          {
+            "id": "test_26",
+            "question": "Find users with zero order records, providing their full names and contact email addresses.",
+            "is_correct": true,
+            "latency": 6.01,
+            "memory_hit": true,
+            "exemplars_count": 1,
+            "generated_sql": "SELECT c.first_name, c.last_name, c.email\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nWHERE o.order_id IS NULL;"
+          },
+          {
+            "id": "test_27",
+            "question": "Which product category produced the lowest total profit margin across all sales?",
+            "is_correct": false,
+            "latency": 3.22,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_28",
+            "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+            "is_correct": false,
+            "latency": 3.07,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_29",
+            "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+            "is_correct": false,
+            "latency": 3.24,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_30",
+            "question": "Which products generated under $1,000 in gross sales revenue?",
+            "is_correct": true,
+            "latency": 3.36,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_31",
+            "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+            "is_correct": false,
+            "latency": 3.29,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_32",
+            "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+            "is_correct": false,
+            "latency": 3.99,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_33",
+            "question": "For each country, find the single customer who placed the most total orders.",
+            "is_correct": false,
+            "latency": 3.15,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_34",
+            "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+            "is_correct": false,
+            "latency": 3.23,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          },
+          {
+            "id": "test_35",
+            "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+            "is_correct": false,
+            "latency": 3.27,
+            "memory_hit": false,
+            "exemplars_count": 0,
+            "generated_sql": ""
+          }
+        ]
+      }
+    ]
+  },
+  "threshold_sweep": {
+    "tau_020": {
+      "condition": "AER Warm (tau=0.20)",
+      "aer_enabled": true,
+      "threshold": 0.2,
+      "total_queries": 35,
+      "passed": 1,
+      "accuracy": 2.9,
+      "wilson_ci": [
+        0.5,
+        14.5
+      ],
+      "avg_latency": 2.62,
+      "memory_hits": 0,
+      "memory_hit_rate": 0.0,
+      "details": [
+        {
+          "id": "test_01",
+          "question": "Tell me the number of clients living in the UK.",
+          "is_correct": false,
+          "latency": 4.02,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_02",
+          "question": "What is the mean price for items belonging to the Clothing department?",
+          "is_correct": false,
+          "latency": 3.34,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_03",
+          "question": "Give me the total count of orders that have been Shipped.",
+          "is_correct": false,
+          "latency": 3.18,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_04",
+          "question": "Find the contact email for the customer named First10 Last10.",
+          "is_correct": false,
+          "latency": 3.09,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_05",
+          "question": "Show each product category together with how many products are cataloged in it, highest first.",
+          "is_correct": false,
+          "latency": 3.22,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_06",
+          "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+          "is_correct": false,
+          "latency": 3.31,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_07",
+          "question": "How many orders have been registered by users from Australia?",
+          "is_correct": false,
+          "latency": 3.4,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_08",
+          "question": "Retrieve names of products classified under Home & Garden.",
+          "is_correct": false,
+          "latency": 2.86,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_09",
+          "question": "What is the maximum unit cost among products in the Electronics group?",
+          "is_correct": false,
+          "latency": 3.24,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_10",
+          "question": "How many users registered their accounts prior to 2023-01-01?",
+          "is_correct": false,
+          "latency": 2.95,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_11",
+          "question": "Break down the number of placed orders by client nation in descending order.",
+          "is_correct": false,
+          "latency": 2.35,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_12",
+          "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+          "is_correct": false,
+          "latency": 2.13,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_13",
+          "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+          "is_correct": false,
+          "latency": 2.9,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_14",
+          "question": "What is the aggregate revenue collected from all Completed purchases?",
+          "is_correct": false,
+          "latency": 2.34,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_15",
+          "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+          "is_correct": false,
+          "latency": 2.39,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_16",
+          "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+          "is_correct": false,
+          "latency": 3.36,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_17",
+          "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+          "is_correct": false,
+          "latency": 2.17,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_18",
+          "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+          "is_correct": false,
+          "latency": 2.07,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_19",
+          "question": "What was the cumulative sales revenue generated during 2024?",
+          "is_correct": false,
+          "latency": 2.0,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_20",
+          "question": "Find the average order item quantity for orders currently marked as Pending.",
+          "is_correct": false,
+          "latency": 1.98,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_21",
+          "question": "Which customers have placed at least one order with a Cancelled status?",
+          "is_correct": false,
+          "latency": 4.08,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_22",
+          "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+          "is_correct": false,
+          "latency": 2.98,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_23",
+          "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+          "is_correct": false,
+          "latency": 2.08,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_24",
+          "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+          "is_correct": false,
+          "latency": 2.13,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_25",
+          "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+          "is_correct": false,
+          "latency": 2.06,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_26",
+          "question": "Find users with zero order records, providing their full names and contact email addresses.",
+          "is_correct": false,
+          "latency": 1.92,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_27",
+          "question": "Which product category produced the lowest total profit margin across all sales?",
+          "is_correct": false,
+          "latency": 2.18,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_28",
+          "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+          "is_correct": false,
+          "latency": 2.16,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_29",
+          "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+          "is_correct": false,
+          "latency": 1.87,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_30",
+          "question": "Which products generated under $1,000 in gross sales revenue?",
+          "is_correct": true,
+          "latency": 2.11,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_31",
+          "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+          "is_correct": false,
+          "latency": 2.0,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_32",
+          "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+          "is_correct": false,
+          "latency": 2.58,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_33",
+          "question": "For each country, find the single customer who placed the most total orders.",
+          "is_correct": false,
+          "latency": 2.35,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_34",
+          "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+          "is_correct": false,
+          "latency": 2.1,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_35",
+          "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+          "is_correct": false,
+          "latency": 2.68,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        }
+      ]
+    },
+    "tau_035": {
+      "condition": "AER On (Warm Bank)",
+      "aer_enabled": true,
+      "threshold": 0.35,
+      "total_queries": 35,
+      "passed": 12,
+      "accuracy": 34.3,
+      "wilson_ci": [
+        20.8,
+        50.8
+      ],
+      "avg_latency": 4.55,
+      "memory_hits": 12,
+      "memory_hit_rate": 34.3,
+      "details": [
+        {
+          "id": "test_01",
+          "question": "Tell me the number of clients living in the UK.",
+          "is_correct": true,
+          "latency": 5.36,
+          "memory_hit": true,
+          "exemplars_count": 1,
+          "generated_sql": "SELECT COUNT(*) AS customer_count FROM customers WHERE LOWER(country) = 'uk';"
+        },
+        {
+          "id": "test_02",
+          "question": "What is the mean price for items belonging to the Clothing department?",
+          "is_correct": true,
+          "latency": 4.87,
+          "memory_hit": true,
+          "exemplars_count": 2,
+          "generated_sql": "SELECT round(avg(price), 2) AS mean_price FROM products WHERE LOWER(category) = 'clothing';"
+        },
+        {
+          "id": "test_03",
+          "question": "Give me the total count of orders that have been Shipped.",
+          "is_correct": false,
+          "latency": 3.83,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_04",
+          "question": "Find the contact email for the customer named First10 Last10.",
+          "is_correct": true,
+          "latency": 5.1,
+          "memory_hit": true,
+          "exemplars_count": 2,
+          "generated_sql": "SELECT email FROM customers WHERE LOWER(first_name) = 'first10' AND LOWER(last_name) = 'last10';"
+        },
+        {
+          "id": "test_05",
+          "question": "Show each product category together with how many products are cataloged in it, highest first.",
+          "is_correct": false,
+          "latency": 5.44,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_06",
+          "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+          "is_correct": true,
+          "latency": 5.12,
+          "memory_hit": true,
+          "exemplars_count": 2,
+          "generated_sql": "SELECT round(sum(price), 2) FROM products WHERE price > 50;"
+        },
+        {
+          "id": "test_07",
+          "question": "How many orders have been registered by users from Australia?",
+          "is_correct": false,
+          "latency": 4.1,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_08",
+          "question": "Retrieve names of products classified under Home & Garden.",
+          "is_correct": false,
+          "latency": 3.83,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_09",
+          "question": "What is the maximum unit cost among products in the Electronics group?",
+          "is_correct": true,
+          "latency": 5.88,
+          "memory_hit": true,
+          "exemplars_count": 2,
+          "generated_sql": "SELECT MAX(cost) FROM products WHERE LOWER(category) = 'electronics';"
+        },
+        {
+          "id": "test_10",
+          "question": "How many users registered their accounts prior to 2023-01-01?",
+          "is_correct": false,
+          "latency": 4.42,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_11",
+          "question": "Break down the number of placed orders by client nation in descending order.",
+          "is_correct": true,
+          "latency": 5.95,
+          "memory_hit": true,
+          "exemplars_count": 2,
+          "generated_sql": "SELECT c.country, COUNT(o.order_id) AS order_count\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.country\nORDER BY order_count DESC;"
+        },
+        {
+          "id": "test_12",
+          "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+          "is_correct": false,
+          "latency": 4.58,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_13",
+          "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+          "is_correct": false,
+          "latency": 4.49,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_14",
+          "question": "What is the aggregate revenue collected from all Completed purchases?",
+          "is_correct": false,
+          "latency": 3.38,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_15",
+          "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+          "is_correct": true,
+          "latency": 6.7,
+          "memory_hit": true,
+          "exemplars_count": 1,
+          "generated_sql": "SELECT name, ROUND(price - cost, 2) AS profit_margin\nFROM products\nORDER BY profit_margin ASC\nLIMIT 1"
+        },
+        {
+          "id": "test_16",
+          "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+          "is_correct": false,
+          "latency": 6.05,
+          "memory_hit": true,
+          "exemplars_count": 2,
+          "generated_sql": "SELECT c.first_name || ' ' || c.last_name AS full_name, o.order_date\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nORDER BY o.order_date ASC\nLIMIT 1;"
+        },
+        {
+          "id": "test_17",
+          "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+          "is_correct": false,
+          "latency": 3.68,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_18",
+          "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+          "is_correct": true,
+          "latency": 5.2,
+          "memory_hit": true,
+          "exemplars_count": 2,
+          "generated_sql": "SELECT p.name, SUM(oi.quantity) AS total_quantity\nFROM order_items oi\nJOIN products p ON oi.product_id = p.product_id\nGROUP BY p.product_id, p.name\nORDER BY total_quantity ASC\nLIMIT 1;"
+        },
+        {
+          "id": "test_19",
+          "question": "What was the cumulative sales revenue generated during 2024?",
+          "is_correct": false,
+          "latency": 4.56,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_20",
+          "question": "Find the average order item quantity for orders currently marked as Pending.",
+          "is_correct": false,
+          "latency": 2.93,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_21",
+          "question": "Which customers have placed at least one order with a Cancelled status?",
+          "is_correct": false,
+          "latency": 5.37,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_22",
+          "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+          "is_correct": true,
+          "latency": 5.65,
+          "memory_hit": true,
+          "exemplars_count": 2,
+          "generated_sql": "SELECT round(sum(oi.quantity * oi.unit_price), 2) AS total_gross_revenue\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nJOIN order_items oi ON o.order_id = oi.order_id\nWHERE LOWER(c.country) = 'germany';"
+        },
+        {
+          "id": "test_23",
+          "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+          "is_correct": false,
+          "latency": 2.54,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_24",
+          "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+          "is_correct": false,
+          "latency": 2.46,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_25",
+          "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+          "is_correct": false,
+          "latency": 3.64,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_26",
+          "question": "Find users with zero order records, providing their full names and contact email addresses.",
+          "is_correct": true,
+          "latency": 5.06,
+          "memory_hit": true,
+          "exemplars_count": 2,
+          "generated_sql": "SELECT c.first_name, c.last_name, c.email\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nWHERE o.order_id IS NULL;"
+        },
+        {
+          "id": "test_27",
+          "question": "Which product category produced the lowest total profit margin across all sales?",
+          "is_correct": false,
+          "latency": 3.06,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_28",
+          "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+          "is_correct": false,
+          "latency": 3.04,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_29",
+          "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+          "is_correct": false,
+          "latency": 3.98,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_30",
+          "question": "Which products generated under $1,000 in gross sales revenue?",
+          "is_correct": true,
+          "latency": 5.28,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_31",
+          "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+          "is_correct": false,
+          "latency": 5.74,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_32",
+          "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+          "is_correct": false,
+          "latency": 5.08,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_33",
+          "question": "For each country, find the single customer who placed the most total orders.",
+          "is_correct": false,
+          "latency": 3.1,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_34",
+          "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+          "is_correct": true,
+          "latency": 5.6,
+          "memory_hit": true,
+          "exemplars_count": 2,
+          "generated_sql": "SELECT round((SELECT sum(oi.quantity * oi.unit_price) FROM orders o JOIN order_items oi ON o.order_id = oi.order_id WHERE lower(o.status) = 'shipped') * 100.0 / (SELECT sum(quantity * unit_price) FROM order_items), 2) AS shipped_rev_pct;"
+        },
+        {
+          "id": "test_35",
+          "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+          "is_correct": false,
+          "latency": 4.03,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        }
+      ]
+    },
+    "tau_050": {
+      "condition": "AER Warm (tau=0.50)",
+      "aer_enabled": true,
+      "threshold": 0.5,
+      "total_queries": 35,
+      "passed": 1,
+      "accuracy": 2.9,
+      "wilson_ci": [
+        0.5,
+        14.5
+      ],
+      "avg_latency": 2.07,
+      "memory_hits": 0,
+      "memory_hit_rate": 0.0,
+      "details": [
+        {
+          "id": "test_01",
+          "question": "Tell me the number of clients living in the UK.",
+          "is_correct": false,
+          "latency": 2.15,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_02",
+          "question": "What is the mean price for items belonging to the Clothing department?",
+          "is_correct": false,
+          "latency": 2.14,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_03",
+          "question": "Give me the total count of orders that have been Shipped.",
+          "is_correct": false,
+          "latency": 2.22,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_04",
+          "question": "Find the contact email for the customer named First10 Last10.",
+          "is_correct": false,
+          "latency": 2.04,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_05",
+          "question": "Show each product category together with how many products are cataloged in it, highest first.",
+          "is_correct": false,
+          "latency": 2.14,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_06",
+          "question": "Sum up the prices of all merchandise with a price tag greater than 50 dollars.",
+          "is_correct": false,
+          "latency": 1.95,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_07",
+          "question": "How many orders have been registered by users from Australia?",
+          "is_correct": false,
+          "latency": 1.98,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_08",
+          "question": "Retrieve names of products classified under Home & Garden.",
+          "is_correct": false,
+          "latency": 2.07,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_09",
+          "question": "What is the maximum unit cost among products in the Electronics group?",
+          "is_correct": false,
+          "latency": 2.11,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_10",
+          "question": "How many users registered their accounts prior to 2023-01-01?",
+          "is_correct": false,
+          "latency": 2.08,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_11",
+          "question": "Break down the number of placed orders by client nation in descending order.",
+          "is_correct": false,
+          "latency": 2.24,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_12",
+          "question": "Compute the total dollar sales across each merchandise category, ranked from greatest to least.",
+          "is_correct": false,
+          "latency": 2.13,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_13",
+          "question": "Identify the top 5 highest-selling products based on cumulative units purchased.",
+          "is_correct": false,
+          "latency": 2.13,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_14",
+          "question": "What is the aggregate revenue collected from all Completed purchases?",
+          "is_correct": false,
+          "latency": 1.77,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_15",
+          "question": "Which product yields the lowest profit margin (price minus manufacturing cost)?",
+          "is_correct": false,
+          "latency": 1.63,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_16",
+          "question": "Show the full name of the buyer who created the very earliest order in the system and its timestamp.",
+          "is_correct": false,
+          "latency": 2.12,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_17",
+          "question": "Determine total units of merchandise purchased by customer country, sorted highest to lowest.",
+          "is_correct": false,
+          "latency": 2.51,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_18",
+          "question": "Which specific item recorded the smallest aggregate sales volume in terms of quantity?",
+          "is_correct": false,
+          "latency": 2.06,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_19",
+          "question": "What was the cumulative sales revenue generated during 2024?",
+          "is_correct": false,
+          "latency": 2.13,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_20",
+          "question": "Find the average order item quantity for orders currently marked as Pending.",
+          "is_correct": false,
+          "latency": 2.2,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_21",
+          "question": "Which customers have placed at least one order with a Cancelled status?",
+          "is_correct": false,
+          "latency": 2.11,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_22",
+          "question": "How much total gross revenue was earned from purchasers residing in Germany?",
+          "is_correct": false,
+          "latency": 2.1,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_23",
+          "question": "Show each product's name and its cumulative net earnings, defined as units sold multiplied by (unit price - cost).",
+          "is_correct": false,
+          "latency": 2.44,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_24",
+          "question": "List first name, last name, and total expenditure for clients whose completed order spending exceeds $3,000.",
+          "is_correct": false,
+          "latency": 2.04,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_25",
+          "question": "Count distinct orders with Shipped status that included any item from Electronics.",
+          "is_correct": false,
+          "latency": 1.63,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_26",
+          "question": "Find users with zero order records, providing their full names and contact email addresses.",
+          "is_correct": false,
+          "latency": 2.34,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_27",
+          "question": "Which product category produced the lowest total profit margin across all sales?",
+          "is_correct": false,
+          "latency": 1.95,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_28",
+          "question": "Identify the top 5 customers who have the highest number of overall orders placed.",
+          "is_correct": false,
+          "latency": 2.21,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_29",
+          "question": "List total net profit per product category generated exclusively by American (USA) buyers.",
+          "is_correct": false,
+          "latency": 1.85,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_30",
+          "question": "Which products generated under $1,000 in gross sales revenue?",
+          "is_correct": true,
+          "latency": 2.36,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_31",
+          "question": "Compute the average transaction total (AOV) per client country, sorted descending.",
+          "is_correct": false,
+          "latency": 1.9,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_32",
+          "question": "What proportion of all registered customers have submitted more than 3 distinct orders?",
+          "is_correct": false,
+          "latency": 1.85,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_33",
+          "question": "For each country, find the single customer who placed the most total orders.",
+          "is_correct": false,
+          "latency": 1.78,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_34",
+          "question": "What percentage of total gross sales revenue is represented by orders with Shipped status?",
+          "is_correct": false,
+          "latency": 2.2,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        },
+        {
+          "id": "test_35",
+          "question": "Identify which countries boast an average order value that surpasses the overall storewide mean order value.",
+          "is_correct": false,
+          "latency": 1.87,
+          "memory_hit": false,
+          "exemplars_count": 0,
+          "generated_sql": ""
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "monolithic_held_out": {
+    "model": "openai/gpt-oss-120b",
+    "passed": 19,
+    "total": 35,
+    "accuracy": 54.3,
+    "wilson_ci": [
+      38.2,
+      69.5
+    ],
+    "avg_latency": 1.45
+  },
+  "threshold_sweep": {
+    "tau_020": {
+      "tau": 0.2,
+      "passed": 9,
+      "total": 35,
+      "accuracy": 25.7,
+      "wilson_ci": [
+        14.2,
+        42.1
+      ],
+      "memory_hits": 35,
+      "hit_rate": 100.0,
+      "avg_top_similarity": 0.574
+    },
+    "tau_035": {
+      "tau": 0.35,
+      "passed": 11,
+      "total": 35,
+      "accuracy": 31.4,
+      "wilson_ci": [
+        18.6,
+        48.0
+      ],
+      "memory_hits": 33,
+      "hit_rate": 94.3,
+      "avg_top_similarity": 0.574
+    },
+    "tau_050": {
+      "tau": 0.5,
+      "passed": 10,
+      "total": 35,
+      "accuracy": 28.6,
+      "wilson_ci": [
+        16.3,
+        45.1
+      ],
+      "memory_hits": 23,
+      "hit_rate": 65.7,
+      "avg_top_similarity": 0.613
+    }
+  }
+}

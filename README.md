@@ -1,6 +1,6 @@
 # Agentic AI Data Analyst Assistant
 
-### A Heterogeneous Multi-Agent Architecture for Enterprise Natural-Language Database Analytics
+### A Multi-Agent Architecture for Enterprise Natural-Language Database Analytics
 
 [![Python Version](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688.svg)](https://fastapi.tiangolo.com/)
@@ -12,9 +12,14 @@
 
 ## Executive Summary
 
-Extracting actionable business intelligence from enterprise relational databases (RDBMS) historically requires deep SQL expertise. This creates an engineering bottleneck between non-technical decision-makers and organizational data. While monolithic Large Language Models (LLMs) can generate elementary SQL, empirical benchmarks show they fail catastrophically on production schemas due to **context window saturation**, **multi-table join hallucinations**, **dialect mismatches**, and **silent semantic inaccuracies** (such as case-sensitivity traps returning empty result sets).
+Extracting actionable business intelligence from enterprise relational databases (RDBMS) historically requires deep SQL expertise. While monolithic Large Language Models (LLMs) can generate elementary SQL, empirical benchmarks show they frequently struggle on complex production schemas due to context window saturation, multi-table join ambiguities, dialect mismatches, and silent semantic inaccuracies (such as case-sensitivity traps returning empty result sets).
 
-The **Agentic AI Data Analyst Assistant** resolves these failure modes through an end-to-end, production-grade **multi-agent consensus architecture**. By decomposing the text-to-SQL task across four specialized autonomous agents with a bounded **self-correcting perceive-act-observe-adjust feedback loop**, the system elevates execution accuracy from **52.4% (monolithic baseline) to 90.5%**, achieving a **100% Valid SQL Rate** across complex multi-table joins.
+The **Agentic AI Data Analyst Assistant** addresses these failure modes through an end-to-end **multi-agent pipeline architecture**. By decomposing the text-to-SQL task across four specialized autonomous agents with a bounded self-correcting perceive-act-observe-adjust feedback loop and memory-augmented retrieval, the system was evaluated across development and held-out benchmark suites:
+
+* **Decomposed Architecture & Self-Correction:** The pipeline segregates schema pruning, query decomposition, dialect-accurate SQL synthesis, and execution validation into distinct autonomous roles with up to 3 bounded self-healing iterations upon database exception.
+* **Development Suite Performance (21 Questions):** On the development benchmark used during prompt and guardrail engineering, the multi-agent system achieved **90.5% (19/21)** execution accuracy and a **100.0% (21/21)** final Valid SQL Rate (VSR), outperforming both the `openai/gpt-oss-20b` baseline (**52.4% [11/21]**, 1.52s) and the like-for-like `openai/gpt-oss-120b` baseline (**71.4% [15/21]**, 1.60s).
+* **Held-Out Generalization (35 questions):** The like-for-like monolithic baseline (`openai/gpt-oss-120b`) scored 62.9% (22/35) with 0 aborts (1.68s latency). The earlier unpaced pipeline runs (28.6%-31.4%) are invalid, because 21-29 of 35 queries per run were aborted by HTTP 429 rate limits. In one paced diagnostic run (AER off), the pipeline scored 68.6% (24/35, 95% CI [52.0%, 81.4%]) with 6 aborts counted as failures, statistically indistinguishable from the baseline’s 62.9% (CI [46.3%, 76.8%]) at n=35, but with a large latency cost (about 96s per query) due to cloud rate-limit backoff queues.
+* **Analyst Experience Replay (AER):** Implemented and integrated into the pipeline. Its effect could not be reliably measured, because the evaluation runs were dominated by API rate-limit aborts. The results are inconclusive, and a clean evaluation is future work.
 
 ---
 
@@ -50,16 +55,16 @@ flowchart TD
     UserQ["User Analytical Query\n(Natural Language)"]:::client --> Router{"Query Intent\nClassifier"}
   
     Router -->|"General Inquiry / Greeting"| DirectAns["Direct Conversational\nAnalyst Response"]:::agent
-    Router -->|"Data Analytical Inquiry"| SchemaLinker["1. Schema Linker Agent\n(Dense Vector Retrieval + Schema Pruning)"]:::agent
+    Router -->|"Data Analytical Inquiry"| SchemaLinker["1. Schema Linker Agent\n(Token & Character N-Gram Retrieval + Schema Pruning)"]:::agent
 
     FullDDL[("Target Database Schema\n(Catalog & Metadata)")]:::db -.-> SchemaLinker
     SchemaLinker -->|"Pruned Schema Subgraph\n(Relevant Tables & Columns)"| QueryPlanner["2. Query Planner Agent\n(Deconstructs Multi-Step Subgoals)"]:::agent
 
     QueryPlanner -->|"Structured Analytical Steps"| SQLGen["3. SQL Generator Agent\n(Dialect Engine + Case Normalization)"]:::agent
 
-    ExpBank[("Analyst Experience Replay\n(AER Vector Memory Store)")]:::mem <-->|"Semantic Exemplar Recall\n(Cosine Similarity >= 0.35)"| SQLGen
+    ExpBank[("Analyst Experience Replay\n(AER Memory Store)")]:::mem <-->|"Exemplar Recall\n(Cosine Similarity >= 0.35)"| SQLGen
 
-    SQLGen -->|"Synthesized Candidate SQL"| SandboxedDB[("Sandboxed Database Execution\n(Read-Only Mode / AST Blocklist)")]:::db
+    SQLGen -->|"Synthesized Candidate SQL"| SandboxedDB[("Sandboxed Database Execution\n(Read-Only Mode / Lexical & AST Guard)")]:::db
 
     SandboxedDB -->|"Raw Result Rows / Error Trace"| Validator{"4. Validator Agent\n(Semantic Result Verifier)"}:::agent
 
@@ -83,9 +88,9 @@ flowchart TD
 * **Objective:** Solve context window saturation and schema noise by isolating only the sub-schema necessary for the query.
 * **Mechanism:**
   * Extracts structural table definitions and column comments from the connected database catalog.
-  * Implements dense semantic character n-gram and token embedding vector indexing over table definitions.
+  * Implements character n-gram and token vector representations with cosine similarity over table definitions.
   * Computes cosine similarity between user queries, conversational history, and database tables.
-  * Prunes massive relational schemas down to a minimal, high-density DDL subset, saving up to 85% of LLM prompt tokens and preventing foreign-key hallucinations.
+  * Prunes relational schemas down to the subset of tables relevant to the query to reduce prompt context size and prevent join ambiguity.
 
 ### 2. Query Planner Agent (`app/agents/query_planner.py`)
 
@@ -122,11 +127,11 @@ flowchart TD
 
 ---
 
-## Original Academic Contribution: Analyst Experience Replay (AER)
+## Architectural Component: Analyst Experience Replay (AER)
 
 Conventional multi-agent Text-to-SQL frameworks (such as MAC-SQL and MAG-SQL) are **stateless across query sessions**—they evaluate every analytical question from scratch, repeatedly vulnerable to known schema edge cases and unable to benefit from prior successful executions.
 
-This project introduces **Analyst Experience Replay (AER)** via the `ExperienceBank` (`app/services/experience_bank.py`):
+This project implements **Analyst Experience Replay (AER)**: a memory-augmented few-shot component that stores validated (plausibility-checked) question-SQL pairs and retrieves them for new queries. It builds on dynamic few-shot selection, and this project integrates it within a multi-agent pipeline (its quantitative evaluation was inconclusive due to API rate-limit aborts):
 
 ```
 +-----------------------------------------------------------------------------------------+
@@ -136,7 +141,7 @@ This project introduces **Analyst Experience Replay (AER)** via the `ExperienceB
  [Incoming Natural Language Query]
                  |
                  v
-   [Dense Token & Character Embedder]
+   [Token & Character N-Gram Vectorizer]
                  |
                  v
     (Query Vector Q_vec)
@@ -144,34 +149,34 @@ This project introduces **Analyst Experience Replay (AER)** via the `ExperienceB
                  v
 +----------------------------------+          Cosine Similarity Score
 |    Experience Memory Store       |      sim(Q_vec, E_vec) = (Q . E) / (||Q|| * ||E||)
-|  - Verified Experience Tuples:   | -----------------------------------------------------> Threshold tau >= 0.35
-|    (Question, Golden SQL, Schema)|
+|  - Validated Experience Tuples:  | -----------------------------------------------------> Threshold tau >= 0.35
+|    (Question, Validated SQL)     |
 +----------------------------------+
                  |
-                 | (If sim >= 0.35: Recall Top-K Golden Exemplars)
+                 | (If sim >= 0.35: Recall Top-K Validated Exemplars)
                  v
 +----------------------------------------------------+
 |               SQL Generator Agent                  |
-|  - Prompt Injected with Exact Golden Exemplars     | ===> Calibrated Confidence Score:
-|  - In-Context Grounding on Past Verified Successes |      - Memory Hit: 0.96
-+----------------------------------------------------+      - Verified 1st Attempt: 0.91
+|  - Prompt Injected with Validated Exemplars        | ===> Heuristic Confidence Tiers:
+|  - In-Context Grounding on Past Successful Patterns|      - Memory Hit: 0.96
++----------------------------------------------------+      - Validated 1st Attempt: 0.91
                  |                                          - Healed Execution: 0.82
                  v
-   [Execution & Validation]
+   [Execution & Plausibility Validation]
                  |
-                 | (Upon Successful Verification)
+                 | (Upon Successful Runtime Validation)
                  v
-[Dynamically Index New (Question, Verified SQL) Tuple into Experience Bank]
+[Dynamically Index New (Question, Validated SQL) Tuple into Experience Bank]
 ```
 
-### Key Technical Advantages of AER:
+### Key Technical Aspects of AER:
 
-1. **Dynamic Few-Shot Grounding:** Incoming queries compute cosine similarity against stored verified experiences. Exemplars exceeding threshold $\tau = 0.35$ are injected into the prompt as few-shot exemplars, effectively eliminating hallucinations for enterprise query patterns without model fine-tuning.
-2. **Autonomous Knowledge Compounding:** As users interact with the system, validated query-SQL pairs are saved automatically, allowing the platform to continuously self-improve over time.
-3. **Calibrated Confidence Scoring:** Returns a quantitative reliability metric $C \in [0.0, 1.0]$:
-   * $C = 0.96$: Retrieved from verified Analyst Experience Memory.
-   * $C = 0.91$: Executed and validated on the initial attempt.
-   * $C = 0.82$: Executed successfully after autonomous self-healing retries.
+1. **Dynamic Few-Shot Grounding:** Incoming queries compute cosine similarity against stored validated experiences using character n-gram and token vectors. Exemplars exceeding threshold $\tau = 0.35$ are injected into the prompt as few-shot exemplars, intended to reduce hallucinations for recurring query patterns without requiring model fine-tuning.
+2. **Autonomous Knowledge Compounding:** As users interact with the system, plausibility-validated query-SQL pairs are stored automatically, allowing the platform to accumulate domain patterns.
+3. **Heuristic Confidence Tiers (0.96 / 0.91 / 0.82):** Returns a rule-based reliability tier metric $C \in [0.0, 1.0]$:
+   * **0.96:** Retrieved from validated Analyst Experience Memory (exemplar match).
+   * **0.91:** Executed and validated on the initial attempt without retries.
+   * **0.82:** Executed successfully after autonomous self-healing retries.
 
 ---
 
@@ -179,16 +184,25 @@ This project introduces **Analyst Experience Replay (AER)** via the `ExperienceB
 
 The architecture decouples the agent orchestration logic from underlying foundation models via the Unified LLM Factory (`app/llm/`):
 
-| Provider Class              | Primary Models Supported                             | Best Suited Agent Role       | Key Characteristic                                        |
-| --------------------------- | ---------------------------------------------------- | ---------------------------- | --------------------------------------------------------- |
-| **GroqProvider**      | `llama-3.3-70b-versatile`, `qwen-2.5-32b`        | SQL Generator, Schema Linker | Ultra-low inference latency (~300-500 tokens/sec via LPU) |
-| **GeminiProvider**    | `gemini-2.5-flash`, `gemini-1.5-pro`             | Validator & Analyst          | Massive context window, deep semantic reasoning           |
-| **SambaNovaProvider** | `Meta-Llama-3.1-70B-Instruct`, `Qwen2.5-72B`     | SQL Generator                | High-throughput data-center inference                     |
-| **OllamaProvider**    | `qwen2.5-coder:7b`, `llama3:8b`, `deepseek-r1` | All Agents                   | Fully offline, privacy-compliant, zero API cost           |
-| **OpenAIProvider**    | `gpt-4o`, `gpt-4o-mini`, `o1-mini`             | Query Planner, Validator     | Complex multi-step reasoning and decomposition            |
-| **AnthropicProvider** | `claude-3-5-sonnet`, `claude-3-haiku`            | SQL Generator, Query Planner | Exceptional syntactic code generation accuracy            |
+| Provider Class              | Primary Models Supported                             | Best Suited Agent Role         | Key Characteristic                                        |
+| --------------------------- | ---------------------------------------------------- | ------------------------------ | --------------------------------------------------------- |
+| **GroqProvider**      | `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`        | SQL Generator, Planner, Linker | Ultra-low inference latency (~300-500 tokens/sec via LPU) |
+| **GeminiProvider**    | `gemini-2.5-flash`, `gemini-1.5-pro`             | Validator & Analyst            | Massive context window, deep semantic reasoning           |
+| **SambaNovaProvider** | `Meta-Llama-3.1-70B-Instruct`, `Qwen2.5-72B`     | SQL Generator                  | High-throughput data-center inference                     |
+| **OllamaProvider**    | `qwen2.5-coder:7b`, `llama3:8b`, `deepseek-r1` | All Agents                     | Fully offline, privacy-compliant, zero API cost           |
+| **OpenAIProvider**    | `gpt-4o`, `gpt-4o-mini`, `o1-mini`             | Query Planner, Validator       | Complex multi-step reasoning and decomposition            |
+| **AnthropicProvider** | `claude-3-5-sonnet`, `claude-3-haiku`            | SQL Generator, Query Planner   | Syntactic code generation capabilities                    |
 
 Each agent's provider and model can be dynamically assigned at runtime without restarting the server.
+
+---
+
+## Asynchronous Task Infrastructure (Celery & Redis)
+
+For high-concurrency environments, long-running analytical queries can execute asynchronously outside the web event loop:
+* **Background Task (`backend/tasks/tasks.py`):** Defines `execute_query_async`, instantiating the `WorkflowStateMachine` within an asynchronous event loop and returning structured analysis payloads.
+* **Celery Configuration (`backend/tasks/worker.py`):** Connects to Redis 7 as broker and result backend with JSON serialization, UTC timezone enforcement, and a 300-second execution time limit.
+* **Endpoints (`app/api/endpoints/query.py`):** Exposes `POST /api/query/async` to enqueue background query jobs alongside synchronous REST (`POST /api/query/`) and real-time WebSocket progress streams (`ws://.../api/query/ws`).
 
 ---
 
@@ -201,9 +215,9 @@ Allowing arbitrary SQL generation against production databases presents severe s
          |
          v
 +--------------------------------------------------------------+
-| Tier 1: Abstract Syntax Tree (AST) & Lexical Inspection      |
-| Blocks DDL/DML Keywords: DROP, DELETE, UPDATE, ALTER,        |
-| INSERT, TRUNCATE, EXEC, ATTACH, DETACH, PRAGMA, GRANT        |
+| Tier 1: Keyword-Based Lexical Filtering & sqlglot AST Parsing|
+| Inspects syntax tree and filters destructive statements:     |
+| DROP, DELETE, UPDATE, ALTER, INSERT, TRUNCATE, PRAGMA, GRANT |
 +--------------------------------------------------------------+
          | (Pass)
          v
@@ -227,32 +241,36 @@ Allowing arbitrary SQL generation against production databases presents severe s
 
 ### Evaluation Benchmark Dataset
 
-An expanded benchmark suite consisting of **21 complex analytical questions** was established across four standardized difficulty tiers, modeled after academic standards from the **BIRD** and **Spider** benchmarks:
+An evaluation suite consisting of **21 complex analytical questions** was established across four standardized difficulty tiers, modeled after analytical query patterns:
 
 * **Easy (6 Questions):** Single-table aggregations, basic column projections, and simple conditions.
 * **Medium (8 Questions):** Multi-table inner joins, `GROUP BY` aggregations, date-based filtering, and category rankings.
 * **Hard (5 Questions):** 3-to-4 table relational joins, profit margin arithmetic, case-sensitive text matching, `HAVING` filters, and unplaced order outer joins.
 * **Extra Hard (2 Questions):** Multi-level nested subqueries, customer retention rates, and cross-country Average Order Value (AOV) percentiles.
 
-### Comparative Performance Metrics
+### Comparative Performance Metrics (Development Suite - 21 Questions)
 
-| Metric                                    | Monolithic Single-LLM Baseline (Llama-3.3-70B) | Multi-Agent Consensus Pipeline (All-Groq) |    Relative Improvement    |
-| ----------------------------------------- | :--------------------------------------------: | :---------------------------------------: | :------------------------: |
-| **Overall Execution Accuracy (EX)** |                     52.4%                     |              **90.5%**              |      **+72.7%**      |
-| **Valid SQL Rate (VSR)**            |                     85.7%                     |             **100.0%**             |      **+16.7%**      |
-| **Easy Tier Accuracy (6 Qs)**       |                     100.0%                     |             **100.0%**             |      Baseline Parity      |
-| **Medium Tier Accuracy (8 Qs)**     |                     50.0%                     |             **100.0%**             |     **+100.0%**     |
-| **Hard Tier Accuracy (5 Qs)**       |                     20.0%                     |              **80.0%**              |     **+300.0%**     |
-| **Extra Hard Tier Accuracy (2 Qs)** |                      0.0%                      |              **50.0%**              |   **+50.0% Abs.**   |
-| **Zero-Row Silent Failure Rate**    |               14.3% (3 queries)               |         **4.7% (1 query)**         |      **-67.1%**      |
-| **Average End-to-End Latency**      |                     1.52s                     |                   6.99s                   | Trade-off for Verification |
-| **Self-Healing Retries Triggered**  |             0 (No self-correction)             |       3 Automatic Self-Corrections       |    Self-Healing Active    |
+Raw counts are reported alongside percentages across all tiers on the 21-question development suite. To ensure rigorous, like-for-like comparison, two monolithic baselines are reported: the initial smaller baseline (`openai/gpt-oss-20b`) and the primary foundation model (`openai/gpt-oss-120b`) used by the pipeline's SQL Generator:
+
+| Metric                                    | Monolithic Baseline (`openai/gpt-oss-20b`) | Monolithic Baseline (`openai/gpt-oss-120b` - Like-for-Like) | Multi-Agent Pipeline (All-Groq) | Pipeline vs 120B Difference |
+| ----------------------------------------- | :------------------------------------------: | :-----------------------------------------------------------: | :-----------------------------: | :-------------------------: |
+| **Overall Execution Accuracy (EX)** |                52.4% (11/21)                |                         71.4% (15/21)                         |     **90.5% (19/21)**     |    **+19.1% Abs.**    |
+| **Valid SQL Rate (VSR)**            |                85.7% (18/21)                |                         90.5% (19/21)                         |    **100.0% (21/21)**    |    **+9.5% Abs.**    |
+| **Easy Tier Accuracy (6 Qs)**       |                 100.0% (6/6)                 |                         100.0% (6/6)                         |     **100.0% (6/6)**     |           Parity           |
+| **Medium Tier Accuracy (8 Qs)**     |                 50.0% (4/8)                 |                          75.0% (6/8)                          |     **100.0% (8/8)**     |    **+25.0% Abs.**    |
+| **Hard Tier Accuracy (5 Qs)**       |                 20.0% (1/5)                 |                          60.0% (3/5)                          |      **80.0% (4/5)**      |    **+20.0% Abs.**    |
+| **Extra Hard Tier Accuracy (2 Qs)** |                  0.0% (0/2)                  |                          0.0% (0/2)                          |      **50.0% (1/2)**      |    **+50.0% Abs.**    |
+| **Zero-Row Silent Failure Rate**    |                 14.3% (3/21)                 |                          9.5% (2/21)                          |      **4.8% (1/21)**      |    **-4.7% Abs.**    |
+| **Average End-to-End Latency**      |                    1.52s                    |                             1.60s                             |              6.99s              | +5.39s (Verification cost) |
+| **Self-Healing Retries Triggered**  |            0 (No self-correction)            |                    0 (No self-correction)                    |   3 Retries across 2 Queries*   |     Self-Healing Active     |
 
 ---
 
-## Academic Error Taxonomy & Failure Mode Analysis
+## Error Taxonomy & Failure Mode Analysis
 
-Every failure observed during benchmarking was systematically cataloged into an academic error taxonomy to determine root causes and evaluate mitigations:
+Every failure observed during benchmarking was cataloged into an error taxonomy to evaluate failure modes and mitigations.
+
+*(Note: Errors in the taxonomy below are counted before self-correction. For the multi-agent pipeline, exactly 2 queries encountered initial failures: 1 database execution error which required 2 retry iterations to resolve, and 1 empty-result casing trap which required 1 retry iteration, totaling 3 automatic self-healing retries across 2 queries and yielding a final 100.0% (21/21) Valid SQL Rate upon execution.)*
 
 ```
                   Text-to-SQL Failure Mode Taxonomy
@@ -263,18 +281,72 @@ Every failure observed during benchmarking was systematically cataloged into an 
  1. Empty Results         2. Database Execution    3. Join / Filter Path
  (Casing/Filter Trap)     Errors (Syntax/Collation) Ambiguity
          │                        │                        │
-         ├─ Single Baseline: 3    ├─ Single Baseline: 3    ├─ Single Baseline: 2
-         └─ Multi-Agent: 1        └─ Multi-Agent: 1        └─ Multi-Agent: 0
-         (Fixed by LOWER() rule   (Fixed by perceive-act-  (Fixed by Schema
-          & validator feedback)    observe retry loop)      Linker vector index)
+         ├─ Single Baseline: 3/21 ├─ Single Baseline: 3/21 ├─ Single Baseline: 2/21
+         └─ Multi-Agent: 1/21     └─ Multi-Agent: 1/21*    └─ Multi-Agent: 0/21
+         (Fixed by LOWER() rule   (*Fixed on retry by self-(Fixed by Schema Linker
+          & validator feedback)    healing feedback loop)   token/n-gram index)
 ```
 
-| Error Category                                  | Single-Shot Count | Multi-Agent Count | Root Cause Analysis & Agentic Resolution                                                                                                                                                                                                                                 |
-| ----------------------------------------------- | :---------------: | :---------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Empty Result (Filter Mismatch)**        |         3         |         1         | SQLite and binary collation databases enforce case-sensitive string matching. Single-shot models generated `status = 'completed'` while database records contained `'Completed'`. Resolved by agent rule enforcing `LOWER()` and validator zero-row feedback loop. |
-| **Database Execution Error**              |         3         |         1         | Unqualified ambiguous column names and missing columns in `GROUP BY` clauses. Resolved by feeding database exception trace back to `correct_sql()`.                                                                                                                  |
-| **Incorrect Join / Schema Hallucination** |         2         |         0         | The single-shot model omitted intermediate bridge tables (e.g., attempting to join `customers` directly to `products` without `orders` and `order_items`). Resolved by the Schema Linker's dense vector subgraph retrieval.                                      |
-| **Aggregation / Value Mismatch**          |         2         |         0         | Unrounded floats and incorrect sorting criteria. Resolved by SQL Generator explicit business logic constraints.                                                                                                                                                          |
+| Error Category                                  | Single-Shot Count | Multi-Agent Count *(before self-correction)* | Root Cause Analysis & Agentic Resolution                                                                                                                                                                                                                                 |
+| ----------------------------------------------- | :---------------: | :--------------------------------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Empty Result (Filter Mismatch)**        |     3 (3/21)     |                    1 (1/21)                    | SQLite and binary collation databases enforce case-sensitive string matching. Single-shot models generated `status = 'completed'` while database records contained `'Completed'`. Resolved by agent rule enforcing `LOWER()` and validator zero-row feedback loop. |
+| **Database Execution Error**              |     3 (3/21)     |                   1 (1/21)*                   | Unqualified ambiguous column names and missing columns in `GROUP BY` clauses. *Repaired upon retry by feeding database exception trace back to `correct_sql()` (yielding 21/21 valid on completion).*                                                              |
+| **Incorrect Join / Schema Hallucination** |     2 (2/21)     |                    0 (0/21)                    | The single-shot model omitted intermediate bridge tables (e.g., attempting to join `customers` directly to `products` without `orders` and `order_items`). Resolved by the Schema Linker's token and character n-gram vector retrieval.                          |
+| **Aggregation / Value Mismatch**          |     2 (2/21)     |                    0 (0/21)                    | Unrounded floats and incorrect sorting criteria. Resolved by SQL Generator explicit business logic constraints.                                                                                                                                                          |
+
+---
+
+## Empirical Evaluation of Analyst Experience Replay (AER)
+
+> **Methodological Note:** These results come from unpaced runs in which most queries were aborted by rate limits (see Failure Analysis). They are reported as a record of the failed experiment and must not be read as evidence for or against AER.
+
+To evaluate the impact of the memory-augmented few-shot component on unseen queries, an experiment was conducted on an expanded **70-question dataset**:
+
+* **35 Training Queries:** Used strictly to populate the warm experience memory store.
+* **35 Held-Out Test Queries:** Evaluated across all experimental conditions (featuring paraphrased questions, altered filter literals, and alternate syntactic forms). Crucially, no test question's exact phrasing or ground-truth SQL was ever seeded in the memory bank.
+
+### Experimental Protocol & Conditions (Fixed Temperature $T = 0.0$, 3 Repetitions Each):
+
+1. **Condition 1 (AER Off):** Multi-agent pipeline with memory retrieval disabled (0 exemplars).
+2. **Condition 2 (AER On - Cold Start):** Pipeline initialized with an empty bank, accumulating memory dynamically only as queries succeed during the test sequence.
+3. **Condition 3 (AER On - Warm Bank):** Pipeline with memory bank pre-seeded with the 35 training question-SQL pairs (evaluated at default similarity threshold $\tau = 0.35$).
+
+### Quantitative Experimental Results (Unpaced Failed Experiment Record)
+
+| Condition                   |     Rep 1     |    Rep 2    |     Rep 3     |  Mean Accuracy (Counts)  | Pooled 95% Wilson CI | Avg Latency | Memory Hits (Rate)* |   Aborted Queries (HTTP 429)   |
+| --------------------------- | :-----------: | :----------: | :-----------: | :-----------------------: | :------------------: | :---------: | :-----------------: | :-----------------------------: |
+| **1. AER Off**        | 37.1% (13/35) | 25.7% (9/35) | 22.9% (8/35) | **28.6% (10.0/35)** |    [20.8%, 37.8%]    |    4.28s    |     0/35 (0.0%)     | 22–27 / 35 (Cloud rate limits) |
+| **2. AER Cold Start** | 14.3% (5/35) | 20.0% (7/35) | 22.9% (8/35) | **19.1% (6.7/35)** |    [12.7%, 27.6%]    |    3.55s    |    2.0/35 (5.7%)    | 24–28 / 35 (Cloud rate limits) |
+| **3. AER Warm Bank**  | 34.3% (12/35) | 20.0% (7/35) | 40.0% (14/35) | **31.4% (11.0/35)** |    [23.3%, 40.8%]    |    4.79s    |  10.0/35 (28.6%)*  | 21–26 / 35 (Cloud rate limits) |
+
+*\*Note on Memory Hit Rates: In the end-to-end experimental run above, the recorded 10.0/35 (28.6%) hit rate reflects queries that reached and completed execution without triggering cloud API rate-limit aborts.*
+
+### Discussion & Empirical Failure Analysis
+
+1. **Inconclusive Evaluation on Held-Out Paraphrases:**In this unpaced experiment, a warm AER bank showed an unpaced accuracy of **28.6% [10.0/35] vs. 31.4% [11.0/35]** (overlapping 95% Wilson confidence intervals: [20.8%, 37.8%] vs. [23.3%, 40.8%]). Individual repetition accuracy at fixed temperature ($T = 0.0$) varied from 22.9% to 40.0%—a variance wider than the 2.8% observed difference. Because the evaluation runs were dominated by API rate-limit aborts and the same 35 queries were evaluated across three repetitions, treating pooled trials as independent underestimates real-world uncertainty.
+2. **Cold-Start Performance & Sampling Variance:**Cold-start accuracy (**19.1%, 6.7/35**) was lower than AER-off (**28.6%, 10.0/35**), but with overlapping Wilson confidence intervals ([12.7%, 27.6%] vs. [20.8%, 37.8%]) and only ~2 memory hits per run, the difference is within run-to-run sampling variance. We hypothesize that plausibility-only validation (which checks non-empty rows and syntax rather than semantic ground truth) could allow flawed queries to be stored and reused, but this experiment did not isolate or prove that mechanism as the primary driver of degradation.
+3. **In-Depth Failure Analysis on Held-Out Queries (Viva Material):**Detailed inspection of execution traces on the 35 held-out questions revealed several factors:
+
+   * **Infrastructure Throttling & API Rate-Limit Aborts (Primary Factor):** Multi-agent pipelines execute 3 to 5 LLM calls per query (Schema Linker, Query Planner, SQL Generator, Validator, plus self-healing retries). Under unpaced execution on free-tier cloud APIs, 21–29 queries per repetition encountered HTTP 429 rate limit exceptions during rapid agent transitions (140+ calls in rapid succession). The initial benchmark harness recorded unhandled rate limits as `generated_sql = ""` (empty string), leading to recorded execution failures. In contrast, the monolithic baseline made exactly 1 call per query and experienced 0 aborts.
+   * **Shape & Projection Column-Count Mismatches (Evaluation Artifact):** For completed queries, several "failures" were semantically identical answers that differed only in projection shape. For example, in `test_16` ("Show the full name of the buyer who created the very earliest order..."), the agent followed the system prompt rule to project human-readable labels (`c.first_name || ' ' || c.last_name AS full_name, o.order_date`), producing 2 columns (`'First29 Last29'`, `'2026-07-01'`). The benchmark ground-truth SQL projected 3 separate columns (`c.first_name, c.last_name, o.order_date`). The strict evaluator rejected the result due to column-count mismatch (`3 != 2`), despite identifying the exact same database record. A similar artifact occurred in `test_26`. Relaxing the evaluation harness to use semantic token matching resolves these false rejections (and was applied in the paced run).
+   * **Semantic Granularity Ambiguity:** In `test_20` ("Find the average order item quantity for orders currently marked as Pending"), the agent computed the line-item average (`AVG(oi.quantity)` = 2.1), whereas ground truth computed the order-level sum average (`AVG(SUM(quantity))` = 4.54).
+   * **Diagnostic Verification of Rate-Limit Throttling:** In a controlled paced run (AER off, single run, n=35, recorded in `backend/eval/small_aer_rerun.json`), with 1.0s inter-agent pacing and exponential backoff and aborts reduced from ~25 to 6, the pipeline scored 68.6% (24/35, 95% CI [52.0%, 81.4%]). As a diagnostic note, on queries that completed execution (excluding the 6 aborted queries), accuracy was 82.8% (24/29). However, this came at a steep latency penalty (average 95.96s per query) due to cloud tokens-per-minute (TPM) rate limit backoff queues on `qwen/qwen3.8-27b`, demonstrating the practical throughput constraint of multi-agent orchestration on free-tier cloud endpoints.
+4. **Comparison to Monolithic Baseline:**
+   On the held-out set, the baseline scored 62.9% and the paced pipeline 68.6%. The difference is within statistical uncertainty. The 90.5% development-set figure was obtained on the questions used to design the prompts, so it likely overstates generalization.
+
+---
+
+## Limitations and Deviations from Proposal
+
+While the multi-agent architecture demonstrated advantages on the initial development suite, empirical benchmarking reveals critical scope adjustments, generalization boundaries, and limitations relative to the proposal:
+
+1. **Benchmark Scale & Synthetic Database (vs. BIRD Development Benchmark):**The initial project proposal outlined evaluation on the BIRD development benchmark (comprising 1,534 question-SQL pairs across diverse relational databases). Due to computational constraints and API rate limits during academic development, the empirical evaluation was conducted on a curated 21-question analytical development benchmark and a 70-question held-out paraphrase suite evaluated against an e-commerce relational schema. While this suite stress-tests multi-table joins, casing traps, complex aggregations, and subqueries, it does not encompass the full cross-domain variance, dirty data distributions, or scale of the BIRD benchmark.
+2. **Homogeneous All-Groq Configuration Tested:**Although a modular Model Abstraction Layer was engineered to interface with multiple providers (Groq, Google Gemini, Ollama, OpenAI, Anthropic), the primary systematic evaluation was conducted exclusively using a homogeneous **All-Groq** configuration with exact endpoint model IDs (`openai/gpt-oss-20b` for schema linking, `qwen/qwen3.8-27b` for planning, and `openai/gpt-oss-120b` for SQL generation and validation). Preliminary trials with heterogeneous hybrid configurations (such as routing validation to Gemini 1.5 Pro) introduced substantial network latency (11.55s avg) and parsing discrepancies that degraded coordination efficiency, leaving heterogeneous routing optimization as a focus for future study.
+3. **Evolution of Core Contribution (Heterogeneous Routing to AER):**The original proposal anticipated heterogeneous model routing as the primary research contribution. Model heterogeneity across agent roles was not evaluated systematically; preliminary trials primarily highlighted network latency and coordination overhead rather than clear accuracy advantages. During implementation, the project focus shifted to **Analyst Experience Replay (AER)**—a memory-augmented few-shot component that stores validated question-SQL pairs and retrieves them for new queries to mitigate recurring failure modes and enable dynamic in-context grounding from past successful executions.
+4. **Prompt Tuning & Held-Out Generalization:**On the held-out set, the baseline scored 62.9% and the paced pipeline 68.6%. The difference is within statistical uncertainty. The 90.5% development-set figure was obtained on the questions used to design the prompts, so it likely overstates generalization.
+5. **Run-to-Run Variance & Throttling Sensitivity:**Across repetitions with fixed sampling temperature ($T=0.0$), recorded pipeline accuracy varied from 22.9% to 40.0% (a 17.1% spread), likely driven by fluctuating numbers of aborted queries (21 to 29 aborts per run) caused by cloud API rate-limiting under rapid multi-agent transitions, combined with small sample size (35 queries). When cloud APIs are throttled unevenly across runs, multi-agent pipelines that make 3–5 calls per query exhibit substantial run-to-run variance unless aggressive inter-agent sleep pacing and backoff are enforced.
+6. **Evaluation Flaws in the Unpaced Runs:**
+   Aborted queries were recorded with empty SQL. One question (`test_30`) was marked correct with no SQL in every run, because an empty result matched an empty gold result. This inflated those accuracy figures by up to one question per run.
 
 ---
 
@@ -293,7 +365,7 @@ The platform connects dynamically to both file-based datasets and enterprise ser
 
 ## Presentation & Client Layer (Overview)
 
-While the project's primary academic contribution resides in backend agent coordination and evaluation, a lightweight modern frontend was built to demonstrate operational capabilities:
+While the project's primary academic evaluation resides in backend agent coordination and evaluation, a lightweight modern frontend was built to demonstrate operational capabilities:
 
 * **Interactive Single-Page Application:** Built with **React 19** and **Vite**.
 * **Real-Time Agent Thought Streaming:** Live WebSocket feed (`/api/query/stream`) visualizing agent transitions in real time (*Schema Linking* $\rightarrow$ *Query Planning* $\rightarrow$ *SQL Generation* $\rightarrow$ *Result Validation*).
@@ -309,7 +381,7 @@ agentic-data-analyst/
 ├── backend/
 │   ├── app/
 │   │   ├── agents/
-│   │   │   ├── schema_linker.py      # Dense semantic schema retriever & pruner
+│   │   │   ├── schema_linker.py      # Character n-gram & token schema retriever & pruner
 │   │   │   ├── query_planner.py      # Multi-step analytical decomposer
 │   │   │   ├── sql_generator.py      # Dialect-accurate SQL generation & self-correction
 │   │   │   └── validator.py          # Result verification & business insight synthesis
@@ -320,7 +392,7 @@ agentic-data-analyst/
 │   │   │   ├── config.py             # Environment settings & LLM provider configurations
 │   │   │   └── security.py           # Password hashing & JWT token validation
 │   │   ├── db/
-│   │   │   ├── target.py             # Sandboxed SQL execution against target database
+│   │   │   ├── target.py             # Sandboxed SQL execution (lexical + sqlglot AST)
 │   │   │   └── system_db.py          # Relational store for users, sessions, and chat history
 │   │   ├── llm/
 │   │   │   ├── base.py               # Abstract Base LLM Provider interface
@@ -338,10 +410,24 @@ agentic-data-analyst/
 │   │   │   └── experience_bank.py    # Analyst Experience Replay (AER) memory engine
 │   │   └── main.py                   # FastAPI application root & dataset upload endpoints
 │   ├── eval/
-│   │   ├── dev_subset.json           # 21-question analytical benchmark suite
+│   │   ├── aer_benchmark_dataset.json# 70-question train/test partitioned benchmark suite
+│   │   ├── generate_aer_dataset.py   # Dataset builder & ground-truth database validator
+│   │   ├── run_aer_experiment.py     # 3-condition empirical test harness with Wilson CIs
+│   │   ├── aer_experiment_results.json# Raw per-query evaluation traces & CIs
+│   │   ├── small_aer_rerun.json      # Paced diagnostic evaluation traces (AER-off, 24/35)
+│   │   ├── benchmark_dataset.json    # 21-question analytical benchmark suite
+│   │   ├── run_deep_benchmark.py     # Multi-agent vs monolithic comparative evaluation
 │   │   └── run_eval.py               # Benchmark evaluation harness
+│   ├── tasks/
+│   │   ├── tasks.py                  # Celery background tasks for async query execution
+│   │   └── worker.py                 # Celery app initialization with Redis broker
+│   ├── tests/
+│   │   ├── test_safety.py            # Unit tests for sqlglot AST & lexical blocklist
+│   │   ├── test_pipeline.py          # Agent pipeline orchestration unit tests
+│   │   ├── test_llm.py               # Unified LLMFactory multi-provider unit tests
+│   │   ├── test_auth.py              # JWT authentication tests
+│   │   └── test_main.py              # Endpoint routing tests
 │   ├── seed_ecommerce_db.py          # Synthetic e-commerce database generator
-│   ├── requirements.txt              # Backend dependencies
 │   └── Dockerfile                    # Container definition
 │
 ├── frontend/
@@ -355,6 +441,7 @@ agentic-data-analyst/
 │   └── package.json                  # Frontend dependencies
 │
 ├── docker-compose.yml                # Unified multi-service deployment
+├── requirements.txt                  # Python dependencies
 └── README.md                         # Technical documentation & project report
 ```
 
@@ -362,12 +449,13 @@ agentic-data-analyst/
 
 ## Summary for Academic & Supervisory Review
 
-| Question                                       | Architectural Answer                                                                                                                                                                                                                                  |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **What is the core contribution?**       | Decomposition of text-to-SQL into a 4-agent consensus pipeline with bounded self-healing retries and a novel **Analyst Experience Replay (AER)** vector memory bank that enables continuous domain-specific learning without model fine-tuning. |
-| **How does it perform vs. single LLMs?** | Execution accuracy increases from **52.4% to 90.5%**, and Valid SQL Rate reaches **100%**, with catastrophic multi-table join failures eliminated.                                                                                        |
-| **How is database safety ensured?**      | Multi-layered defense: Lexical/AST keyword rejection of all DDL/DML, connection-level read-only flags (`mode=ro`), and execution time limits.                                                                                                       |
-| **Can it scale to enterprise RDBMS?**    | Yes. It natively connects to **PostgreSQL**, **MySQL**, and **SQLite**, with dynamic CSV ingestion and an asynchronous Celery/Redis task queue for long-running batch queries.                                                      |
+| Question                                         | Architectural Answer                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **What is the core contribution?**         | Decomposition of text-to-SQL into a 4-agent pipeline with bounded self-healing retries and an **Analyst Experience Replay (AER)** memory component that stores and retrieves validated query exemplars intended to reduce hallucinations.                                                                                                                                                   |
+| **How does it perform vs. single LLMs?**   | On the 21-question development suite, execution accuracy increases from **52.4% (11/21)** with `gpt-oss-20b` and **71.4% (15/21)** with `gpt-oss-120b` to **90.5% (19/21)** for the multi-agent pipeline, and final Valid SQL Rate reaches **100.0% (21/21)**. On the held-out set, baseline 62.9% vs. paced pipeline 68.6%, statistically indistinguishable at n=35. |
+| **Does AER actually improve performance?** | Not reliably measured; the evaluation was confounded by API aborts. Inconclusive.                                                                                                                                                                                                                                                                                                                 |
+| **How is database safety ensured?**        | Multi-layered defense: Keyword-based lexical filtering and sqlglot AST parsing (blocking non-SELECT statements and DDL/DML mutations), connection-level read-only flags (`mode=ro`), and execution time limits.                                                                                                                                                                                 |
+| **Can it scale to enterprise RDBMS?**      | Supports connecting to **PostgreSQL**, **MySQL**, and **SQLite**; evaluated only on a small synthetic SQLite database.                                                                                                                                                                                                                                                          |
 
 ---
 

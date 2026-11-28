@@ -1,3 +1,5 @@
+import asyncio
+import re
 import httpx
 from .base import BaseLLM
 from app.core.config import settings
@@ -27,9 +29,9 @@ class GroqLLM(BaseLLM):
         messages.append({"role": "user", "content": prompt})
 
         # Groq supported models filter
-        valid_groq_models = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
+        valid_groq_models = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
         if target_model not in valid_groq_models:
-            target_model = "openai/gpt-oss-20b"
+            target_model = "openai/gpt-oss-120b"
 
         payload = {
             "model": target_model,
@@ -39,13 +41,35 @@ class GroqLLM(BaseLLM):
         }
 
         async with httpx.AsyncClient() as client:
-            response = await client.post(self.url, headers=headers, json=payload, timeout=60.0)
-            if response.status_code != 200:
-                # If model is over capacity (503), rate-limited (429), or failed, fallback to 20b
-                if target_model != "openai/gpt-oss-20b":
-                    payload["model"] = "openai/gpt-oss-20b"
+            last_err = None
+            for attempt in range(5):
+                try:
                     response = await client.post(self.url, headers=headers, json=payload, timeout=60.0)
-            if response.status_code != 200:
-                raise ValueError(f"Groq API error ({response.status_code}): {response.text}")
-            data = response.json()
-            return data["choices"][0]["message"]["content"]
+                    if response.status_code == 200:
+                        data = response.json()
+                        return data["choices"][0]["message"]["content"]
+                    
+                    if response.status_code in (429, 503):
+                        # Extract wait time if present
+                        wait_sec = 2.5 * (attempt + 1)
+                        if "retry-after" in response.headers:
+                            try:
+                                wait_sec = max(wait_sec, float(response.headers["retry-after"]) + 0.5)
+                            except ValueError:
+                                pass
+                        else:
+                            # Try parsing 'Please try again in X.XXs'
+                            m = re.search(r"try again in (\d+(?:\.\d+)?)s", response.text)
+                            if m:
+                                wait_sec = float(m.group(1)) + 0.5
+                        
+                        last_err = f"Groq API {response.status_code}: {response.text[:150]}"
+                        await asyncio.sleep(min(wait_sec, 15.0))
+                        continue
+                    else:
+                        raise ValueError(f"Groq API error ({response.status_code}): {response.text}")
+                except (httpx.TimeoutException, httpx.NetworkError) as net_err:
+                    last_err = str(net_err)
+                    await asyncio.sleep(2.0 * (attempt + 1))
+            
+            raise ValueError(f"Groq API exhausted retries: {last_err}")

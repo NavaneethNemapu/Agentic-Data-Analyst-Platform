@@ -64,5 +64,11 @@
     "sql": "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status",
     "strategy": "validated_execution",
     "created_at": 1793169636.1077268
+  },
+  {
+    "question": "Which countries do these customers come from?",
+    "sql": "WITH customer_spending AS (\n    SELECT o.customer_id,\n           SUM(oi.quantity * oi.unit_price) AS total_spent\n    FROM orders o\n    JOIN order_items oi ON o.order_id = oi.order_id\n    GROUP BY o.customer_id\n)\nSELECT c.first_name || ' ' || c.last_name AS customer_name,\n       c.email,\n       c.country,\n       ROUND(cs.total_spent, 2) AS total_spent\nFROM customer_spending cs\nJOIN customers c ON cs.customer_id = c.customer_id\nORDER BY cs.total_spent DESC\nLIMIT 5;",
+    "strategy": "validated_execution",
+    "created_at": 1793409544.582054
   }
 ]

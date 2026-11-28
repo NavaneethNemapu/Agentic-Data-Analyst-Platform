@@ -1,3 +1,4 @@
+import re
 from fastapi import APIRouter, HTTPException, Depends, status
 from pydantic import BaseModel, EmailStr
 from typing import Optional, List, Dict, Any
@@ -149,11 +150,11 @@ def get_dashboard(user: User = Depends(get_current_user_required), db: Session =
     pinned_count = sum(1 for q in queries if q.is_pinned == 1)
 
     # Domain / table distribution heuristics from SQL
-    table_hits = {"orders": 0, "customers": 0, "products": 0, "order_items": 0, "categories": 0}
+    table_hits = {"orders": 0, "customers": 0, "products": 0, "order_items": 0}
     for q in queries:
         sql_lower = (q.sql or "").lower()
         for tbl in table_hits.keys():
-            if tbl in sql_lower:
+            if re.search(rf"\b{tbl}\b", sql_lower):
                 table_hits[tbl] += 1
 
     chart_type_dist = {"bar": 0, "line": 0, "pie": 0}
@@ -250,12 +251,20 @@ def get_sessions(user: Optional[User] = Depends(get_current_user_optional), db: 
         })
     return {"sessions": result}
 
-@router.get("/sessions/{session_id}")
-def get_session_details(session_id: str, db: Session = Depends(get_db)):
-    """Retrieve full message history and query visualizations for a specific session."""
+def _get_accessible_session(db: Session, session_id: str, user: Optional[User]) -> ChatSession:
+    """Return session if it exists and is either unowned or owned by the authenticated user."""
     sess = db.query(ChatSession).filter(ChatSession.id == session_id).first()
     if not sess:
         raise HTTPException(status_code=404, detail="Session not found")
+    if sess.user_id is not None and (not user or sess.user_id != user.id):
+        raise HTTPException(status_code=403, detail="Not authorized to access this session.")
+    return sess
+
+
+@router.get("/sessions/{session_id}")
+def get_session_details(session_id: str, user: Optional[User] = Depends(get_current_user_optional), db: Session = Depends(get_db)):
+    """Retrieve full message history and query visualizations for a specific session."""
+    sess = _get_accessible_session(db, session_id, user)
         
     messages = db.query(ChatMessage).filter(ChatMessage.session_id == session_id).order_by(ChatMessage.created_at.asc()).all()
     queries = db.query(UserQuery).filter(UserQuery.session_id == session_id).order_by(UserQuery.created_at.asc()).all()
@@ -331,22 +340,15 @@ def get_session_details(session_id: str, db: Session = Depends(get_db)):
     }
 
 @router.patch("/sessions/{session_id}")
-def update_session(session_id: str, req: SessionUpdateRequest, db: Session = Depends(get_db)):
-    sess = db.query(ChatSession).filter(ChatSession.id == session_id).first()
-    if not sess:
-        raise HTTPException(status_code=404, detail="Session not found")
+def update_session(session_id: str, req: SessionUpdateRequest, user: Optional[User] = Depends(get_current_user_optional), db: Session = Depends(get_db)):
+    sess = _get_accessible_session(db, session_id, user)
     sess.title = req.title.strip() or sess.title
     db.commit()
     return {"status": "success", "id": sess.id, "title": sess.title}
 
 @router.delete("/sessions/{session_id}")
 def delete_session(session_id: str, user: Optional[User] = Depends(get_current_user_optional), db: Session = Depends(get_db)):
-    query = db.query(ChatSession).filter(ChatSession.id == session_id)
-    if user:
-        query = query.filter((ChatSession.user_id == user.id) | (ChatSession.user_id == None))
-    sess = query.first()
-    if not sess:
-        raise HTTPException(status_code=404, detail="Session not found")
+    sess = _get_accessible_session(db, session_id, user)
     db.delete(sess)
     db.commit()
     return {"status": "deleted", "session_id": session_id}
@@ -367,15 +369,15 @@ def seed_starter_analytics(db: Session, user_id: str):
         db.commit()
         
         # Add messages
-        msg1 = ChatMessage(session_id=sess_id, role="user", content="Show total sales by product category")
-        msg2 = ChatMessage(session_id=sess_id, role="assistant", content="Here is the breakdown of sales across product categories. Electronics leads with $42,500 in total sales.")
+        msg1 = ChatMessage(session_id=sess_id, role="user", content="Show total sales by category")
+        msg2 = ChatMessage(session_id=sess_id, role="assistant", content="Here is the breakdown of total sales across product categories in the e-commerce database.")
         db.add_all([msg1, msg2])
         db.commit()
 
     samples = [
         {
             "question": "Show total sales by category",
-            "sql": "SELECT c.category_name, SUM(oi.subtotal) AS total_sales FROM categories c JOIN products p ON c.id = p.category_id JOIN order_items oi ON p.id = oi.product_id GROUP BY c.category_name ORDER BY total_sales DESC;",
+            "sql": "SELECT p.category, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_sales FROM products p JOIN order_items oi ON p.product_id = oi.product_id GROUP BY p.category ORDER BY total_sales DESC;",
             "chart_type": "bar",
             "confidence": 0.98,
             "status": "success",
@@ -383,7 +385,7 @@ def seed_starter_analytics(db: Session, user_id: str):
         },
         {
             "question": "Which products have the highest profit margins?",
-            "sql": "SELECT product_name, price, cost_price, ROUND(((price - cost_price) / price) * 100, 2) AS margin_pct FROM products ORDER BY margin_pct DESC LIMIT 5;",
+            "sql": "SELECT name, price, cost, ROUND(((price - cost) / price) * 100, 2) AS margin_pct FROM products ORDER BY margin_pct DESC LIMIT 5;",
             "chart_type": "bar",
             "confidence": 0.95,
             "status": "success",
@@ -399,7 +401,7 @@ def seed_starter_analytics(db: Session, user_id: str):
         },
         {
             "question": "List top 5 customers by total spending",
-            "sql": "SELECT c.first_name, c.last_name, SUM(o.total_amount) AS total_spent FROM customers c JOIN orders o ON c.id = o.customer_id GROUP BY c.id ORDER BY total_spent DESC LIMIT 5;",
+            "sql": "SELECT c.first_name, c.last_name, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_spent FROM customers c JOIN orders o ON c.customer_id = o.customer_id JOIN order_items oi ON o.order_id = oi.order_id GROUP BY c.customer_id, c.first_name, c.last_name ORDER BY total_spent DESC LIMIT 5;",
             "chart_type": "bar",
             "confidence": 0.96,
             "status": "success",

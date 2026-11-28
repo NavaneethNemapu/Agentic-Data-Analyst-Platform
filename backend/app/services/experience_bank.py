@@ -11,13 +11,24 @@ class ExperienceBank:
     Autonomous vector-indexed experience store that remembers verified SQL patterns
     and dynamically injects them as few-shot exemplars into agent prompts.
     
-    Student Original Contribution: Self-improving text-to-SQL through verified analytical memory.
+    Analyst Experience Replay (AER): a memory-augmented few-shot component that stores
+    verified question-SQL pairs and retrieves them for new queries. It builds on dynamic
+    few-shot selection, and this project implements and evaluates it within a multi-agent pipeline.
     """
-    def __init__(self, storage_path: str = "data/experience_memory.json", dim: int = 256):
+    def __init__(self, storage_path: str | None = "data/experience_memory.json", dim: int = 256, auto_seed: bool = True):
         self.storage_path = storage_path
         self.dim = dim
         self.experiences: list[dict[str, Any]] = []
-        self._load_or_seed()
+        if self.storage_path and auto_seed:
+            self._load_or_seed()
+
+    def clear(self):
+        """Reset experiences in memory."""
+        self.experiences = []
+
+    def seed_from_list(self, items: list[dict[str, Any]]):
+        """Seed memory from a list of verified question-SQL pairs."""
+        self.experiences = [dict(item) for item in items]
 
     def _text_to_vector(self, text: str) -> list[float]:
         vec = [0.0] * self.dim
@@ -71,6 +82,8 @@ class ExperienceBank:
         self._save()
 
     def _save(self):
+        if not self.storage_path:
+            return
         try:
             with open(self.storage_path, "w", encoding="utf-8") as f:
                 json.dump(self.experiences, f, indent=2)

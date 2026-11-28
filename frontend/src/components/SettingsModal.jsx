@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   Settings,
@@ -56,6 +56,13 @@ export default function SettingsModal({
   const [dbConnectionUrl, setDbConnectionUrl] = useState('');
   const [isConnectingDb, setIsConnectingDb] = useState(false);
   const [dbConnectFeedback, setDbConnectFeedback] = useState(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab);
+      setDbConnectFeedback(null);
+    }
+  }, [isOpen, initialTab]);
 
   if (!isOpen) return null;
 

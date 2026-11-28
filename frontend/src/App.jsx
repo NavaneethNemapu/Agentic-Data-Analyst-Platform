@@ -301,6 +301,15 @@ function App() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, currentProgress, isLoading]);
 
+  // Close active WebSocket on unmount
+  useEffect(() => {
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+    };
+  }, []);
+
   const toggleViewMode = (msgId, mode) => {
     setViewModes(prev => ({ ...prev, [msgId]: mode }));
   };
@@ -330,6 +339,7 @@ function App() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 100);
   };
 
   const handleNewChat = () => {
@@ -610,6 +620,9 @@ function App() {
     };
 
     try {
+      if (wsRef.current && wsRef.current.readyState !== WebSocket.CLOSED) {
+        wsRef.current.close();
+      }
       wsRef.current = new WebSocket(wsUrl);
     } catch {
       fallbackHttp();
@@ -1089,6 +1102,7 @@ function App() {
           if (file) {
             uploadDatasetFile(file);
           }
+          e.target.value = '';
         }}
         accept=".csv,.sqlite,.db,.sqlite3"
         style={{ display: 'none' }}

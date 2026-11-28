@@ -76,3 +76,16 @@ def test_signup_login_dashboard_flow():
     pin_res = client.post(f"/api/auth/queries/{first_query_id}/pin", headers=headers)
     assert pin_res.status_code == 200
     assert "is_pinned" in pin_res.json()
+
+    # 8. Starter queries execute cleanly against target.db and session ownership is enforced
+    from app.db.target import execute_query
+    for q in dash_data["recent_queries"]:
+        if q["sql"]:
+            rows = execute_query(q["sql"])
+            assert isinstance(rows, list)
+
+    session_id = dash_data["recent_sessions"][0]["id"]
+    unauth_sess = client.get(f"/api/auth/sessions/{session_id}")
+    assert unauth_sess.status_code == 403
+    auth_sess = client.get(f"/api/auth/sessions/{session_id}", headers=headers)
+    assert auth_sess.status_code == 200

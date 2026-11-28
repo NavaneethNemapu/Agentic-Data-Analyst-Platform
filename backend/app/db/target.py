@@ -1,3 +1,4 @@
+import re
 from typing import Any
 from sqlalchemy import create_engine, text, inspect
 from app.core.config import settings
@@ -5,8 +6,11 @@ from app.core.config import settings
 def get_engine():
     db_url = settings.TARGET_DB_URL
     if db_url.startswith("sqlite:///"):
-        db_path = db_url.replace("sqlite:///", "")
-        return create_engine(f"sqlite:///{db_path}?mode=ro", connect_args={"uri": True})
+        db_path = db_url.replace("sqlite:///", "", 1)
+        if "mode=" not in db_path:
+            sep = "&" if "?" in db_path else "?"
+            db_path = f"{db_path}{sep}mode=ro"
+        return create_engine(f"sqlite:///{db_path}", connect_args={"uri": True})
     return create_engine(db_url)
 
 def get_dialect_name() -> str:
@@ -17,13 +21,80 @@ def get_dialect_name() -> str:
         return "MySQL"
     return "SQLite"
 
+def _strip_comments_and_literals(sql: str) -> str:
+    """Remove SQL comments and quoted string literals for safe lexical scanning."""
+    no_block_comments = re.sub(r"/\*.*?\*/", " ", sql, flags=re.DOTALL)
+    no_line_comments = re.sub(r"--[^\n]*", " ", no_block_comments)
+    no_single_quotes = re.sub(r"'(?:''|[^'])*'", "''", no_line_comments)
+    return no_single_quotes
+
+
+def validate_sql_safety(query: str) -> None:
+    """
+    Validates SQL safety using lexical analysis and sqlglot AST parsing when available.
+    Ensures only single read-only SELECT / CTE queries are permitted.
+    """
+    cleaned = query.strip()
+    if not cleaned:
+        raise ValueError("Security error: Empty query provided.")
+
+    # 1. Strip comments and string literals for defense-in-depth lexical verification
+    scrubbed = _strip_comments_and_literals(cleaned).strip()
+    scrubbed_no_trailing = scrubbed.rstrip(";").strip()
+    if not scrubbed_no_trailing:
+        raise ValueError("Security error: Empty query provided.")
+
+    if ";" in scrubbed_no_trailing:
+        raise ValueError("Security error: Multiple SQL statements are not allowed against the target database.")
+
+    scrubbed_lower = scrubbed_no_trailing.lower()
+    if not re.match(r"^(select|with)\b", scrubbed_lower):
+        raise ValueError("Security error: Only read-only SELECT queries are allowed against the target database.")
+
+    forbidden_pattern = re.compile(
+        r"\b(drop|delete|insert|update|alter|truncate|grant|revoke|attach|detach|pragma|create|replace|vacuum|reindex|load_extension)\b",
+        re.IGNORECASE,
+    )
+    match = forbidden_pattern.search(scrubbed_lower)
+    if match:
+        raise ValueError(
+            f"Security error: Forbidden keyword '{match.group(1).upper()}' is not allowed in read-only queries."
+        )
+
+    # 2. AST-based syntax tree verification via sqlglot
+    try:
+        import sqlglot
+        from sqlglot import exp
+
+        parsed = [s for s in sqlglot.parse(cleaned) if s is not None]
+        if len(parsed) != 1:
+            raise ValueError("Security error: Only a single SQL statement is allowed.")
+
+        statement = parsed[0]
+        if not isinstance(statement, (exp.Select, exp.Union)):
+            raise ValueError(f"Security error: Non-SELECT statement type '{type(statement).__name__}' is forbidden.")
+
+        forbidden_names = (
+            "Drop", "Delete", "Insert", "Update", "Alter", "Create",
+            "Command", "Pragma", "Attach", "Detach", "Grant", "Commit", "Rollback"
+        )
+        forbidden_nodes = tuple(
+            cls for name in forbidden_names if (cls := getattr(exp, name, None)) is not None
+        )
+        for node in statement.walk():
+            if isinstance(node, forbidden_nodes):
+                raise ValueError(f"Security error: Forbidden operation '{type(node).__name__}' detected in query AST.")
+    except ImportError:
+        pass  # Rely on hardened lexical checks if sqlglot is not installed
+    except ValueError:
+        raise
+    except Exception:
+        # Non-standard dialect parsing anomalies still passed hardened lexical + prefix checks above
+        pass
+
 def execute_query(query: str) -> list[dict[str, Any]]:
     """Execute read-only SQL query on target DB."""
-    # Basic safety check to prevent write or destructive queries
-    cleaned = query.strip().lower()
-    blocked_commands = ["drop ", "delete ", "insert ", "update ", "alter ", "truncate ", "grant ", "revoke "]
-    if any(cleaned.startswith(cmd) or f"; {cmd}" in cleaned or f";\n{cmd}" in cleaned for cmd in blocked_commands):
-        raise ValueError("Security error: Only read-only SELECT queries are allowed against the target database.")
+    validate_sql_safety(query)
         
     engine = get_engine()
     try:
