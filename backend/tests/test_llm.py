@@ -109,3 +109,41 @@ def test_multi_agent_different_providers():
     assert isinstance(pipe.validator.llm, AnthropicLLM)
 
 
+@pytest.mark.asyncio
+async def test_ollama_options_usage_and_no_fallback():
+    llm = get_llm("ollama", "qwen2.5-coder:3b")
+    assert isinstance(llm, OllamaLLM)
+    assert llm.default_model == "qwen2.5-coder:3b"
+
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {
+        "response": "SELECT 1;",
+        "prompt_eval_count": 42,
+        "eval_count": 8,
+        "done_reason": "stop",
+    }
+    mock_post = AsyncMock(return_value=mock_response)
+    with patch("httpx.AsyncClient.post", mock_post):
+        out = await llm.generate("SELECT 1", max_tokens=250, seed=42)
+        assert out == "SELECT 1;"
+        sent = mock_post.call_args.kwargs["json"]
+        assert sent["model"] == "qwen2.5-coder:3b"
+        assert sent["options"] == {
+            "temperature": 0.0,
+            "num_ctx": 8192,
+            "seed": 42,
+            "num_predict": 250,
+        }
+        assert llm.last_usage["prompt_tokens"] == 42
+        assert llm.last_usage["completion_tokens"] == 8
+        assert llm.last_usage["total_tokens"] == 50
+
+    mock_404 = MagicMock()
+    mock_404.status_code = 404
+    mock_404.text = "model not found"
+    with patch("httpx.AsyncClient.post", AsyncMock(return_value=mock_404)):
+        with pytest.raises(ValueError, match="not found"):
+            await llm.generate("hello", model="org/missing-model")
+
+

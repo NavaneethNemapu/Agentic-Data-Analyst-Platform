@@ -68,7 +68,7 @@ def get_llm(provider: str | None = None, model: str | None = None) -> BaseLLM:
             model=resolved_model or "Meta-Llama-3.3-70B-Instruct"
         )
     if resolved_provider == "ollama":
-        return OllamaLLM()
+        return OllamaLLM(model=resolved_model)
     if resolved_provider == "openai":
         return OpenAILLM(model=resolved_model)
     if resolved_provider == "anthropic":

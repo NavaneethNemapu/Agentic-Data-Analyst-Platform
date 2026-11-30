@@ -16,6 +16,8 @@ env/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 
 # IDE
 .vscode/
@@ -44,5 +46,13 @@ Thumbs.db
 # Runtime Uploads & SQLite artifacts
 backend/data/uploaded.db
 data/uploaded.db
+*.db
+*.sqlite
+*.sqlite3
 *.db-journal
+
+# Benchmark datasets and results
+data/
+results/
+
 

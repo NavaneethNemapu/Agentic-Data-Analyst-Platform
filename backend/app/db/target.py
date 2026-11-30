@@ -52,7 +52,7 @@ def validate_sql_safety(query: str) -> None:
         raise ValueError("Security error: Only read-only SELECT queries are allowed against the target database.")
 
     forbidden_pattern = re.compile(
-        r"\b(drop|delete|insert|update|alter|truncate|grant|revoke|attach|detach|pragma|create|replace|vacuum|reindex|load_extension)\b",
+        r"\b(drop|delete|insert|update|alter|truncate|grant|revoke|attach|detach|pragma|create|replace\s+into|vacuum|reindex|load_extension)\b",
         re.IGNORECASE,
     )
     match = forbidden_pattern.search(scrubbed_lower)
@@ -66,12 +66,12 @@ def validate_sql_safety(query: str) -> None:
         import sqlglot
         from sqlglot import exp
 
-        parsed = [s for s in sqlglot.parse(cleaned) if s is not None]
+        parsed = [s for s in sqlglot.parse(cleaned, read="sqlite") if s is not None]
         if len(parsed) != 1:
             raise ValueError("Security error: Only a single SQL statement is allowed.")
 
         statement = parsed[0]
-        if not isinstance(statement, (exp.Select, exp.Union)):
+        if not isinstance(statement, (exp.Select, exp.Union, exp.Intersect, exp.Except)):
             raise ValueError(f"Security error: Non-SELECT statement type '{type(statement).__name__}' is forbidden.")
 
         forbidden_names = (
