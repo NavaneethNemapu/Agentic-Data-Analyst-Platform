@@ -125,6 +125,10 @@
 - **`.gitignore`**: Replaced blanket `data/` rule with `/data/benchmarks/`, `/backend/data/benchmarks/`, `results/`, `*.db-journal`, `backend/data/system.db`, `data/system.db`, `backend/data/uploaded.db`, `data/uploaded.db` while keeping `target.db` and `experience_memory.json` tracked.
 - **Security Hardening**: Removed default/placeholder `SECRET_KEY` in `backend/app/core/config.py`, `backend/app/core/security.py`, and `docker-compose.yml`; updated `.env.example`; replaced hardcoded demo password in `frontend/src/components/AuthModal.jsx` with `VITE_DEMO_ANALYST_PASSWORD` env toggle.
 - **Notebook & Resume Safety**: Raised server readiness timeout to `1200s`, added optional `NCCL_P2P_DISABLE=False` toggle for Kaggle T4 x2, and added `validate_resume_compatibility` in `run_benchmark.py` to refuse resuming mismatched `model`/`quantization`/`seed`/`num_ctx`.
+- **Kaggle Python 3.13 Fix (Dual Python 3.12 `uv` Venvs & Internet Pre-Flight)**:
+  - Verified with `uv pip compile --python-version 3.12 --python-platform x86_64-manylinux_2_28` that both `CORE_PKGS` (with `pydantic==2.6.4`, `pydantic_core==2.16.3`) and `vllm==0.6.6.post1` resolve cleanly (exit 0).
+  - Updated `notebooks/run_benchmark_kaggle.ipynb`: Cell 2 tests `github.com` & `huggingface.co` internet access; Cell 4 installs `uv` and creates isolated Python 3.12 `bench_venv` and `vllm_venv` with tail-on-error diagnostics; Cells 5, 7, 8 execute `gdown`, `loaders`, `run_benchmark.py`, and `python -m eval.benchmark.report` inside `bench_venv`.
+
 
 
 
