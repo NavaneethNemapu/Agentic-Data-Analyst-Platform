@@ -132,6 +132,9 @@
   - Corrected 1-char transcription typo in `RUNLOG.md` SHA-256 for `bird/dev_20240627/dev_tables.json` (`bc4def`, matching original command output).
   - Built git-ignored `kaggle_upload/benchmarks/` (`861` files including `MANIFEST.sha256`, `5,120,845,332` bytes / `4.769 GiB`): Spider dev (`1,034` questions, `20` DBs + test suites) + BIRD dev (`1,534` questions, `11` DBs), `0` missing DBs, SHA-256 match verified, gold-SQL `150/150` EX & TS (Spider) and `150/150` EX (BIRD).
   - Updated `notebooks/README.md` with private Kaggle Dataset upload instructions and Cell 5 with a clear Google Drive quota error message.
+- **vLLM `transformers` Pin (`notebooks/run_benchmark_kaggle.ipynb` Cell 4)**:
+  - Pinned `transformers==4.47.1` and `tokenizers==0.21.0` alongside `vllm==0.6.6.post1` in `vllm_venv` because `transformers` 5.x removed `all_special_tokens_extended`, which `vLLM 0.6.6.post1` calls.
+
 
 
 
