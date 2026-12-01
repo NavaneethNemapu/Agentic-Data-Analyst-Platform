@@ -51,7 +51,7 @@
 | `spider/test-suite-sql-eval/evaluation.py` | 34,729 | `42661e4e35b6821010bdd4fc47b098a23760955e7f12922821aaa1b25a933e48` |
 | `bird/archives/dev.zip` | 346,207,293 | `cdd6d19faeb45a23970b98d3ef6c40a87987c95459c2cf12076897a60cf5a630` |
 | `bird/dev_20240627/dev.json` | 741,332 | `630272f2b1c44d8cef2c3b246f623355cf0bbc1e832c81061df895530dfc2f06` |
-| `bird/dev_20240627/dev_tables.json` | 158,350 | `35e7f73f2bc3a3bc6def9466215f7617ff8b37e9b2837f03539a42c9e9c69d97` |
+| `bird/dev_20240627/dev_tables.json` | 158,350 | `35e7f73f2bc3a3bc4def9466215f7617ff8b37e9b2837f03539a42c9e9c69d97` |
 | `bird/evaluator/evaluation.py` | 6,214 | `2f591e559dc2d97e5b35d5b656e80b0c2edf968f0bb5a78ddfd1d88b4bbbc472` |
 
 ### Dataset Verification
@@ -128,6 +128,11 @@
 - **Kaggle Python 3.13 Fix (Dual Python 3.12 `uv` Venvs & Internet Pre-Flight)**:
   - Verified with `uv pip compile --python-version 3.12 --python-platform x86_64-manylinux_2_28` that both `CORE_PKGS` (with `pydantic==2.6.4`, `pydantic_core==2.16.3`) and `vllm==0.6.6.post1` resolve cleanly (exit 0).
   - Updated `notebooks/run_benchmark_kaggle.ipynb`: Cell 2 tests `github.com` & `huggingface.co` internet access; Cell 4 installs `uv` and creates isolated Python 3.12 `bench_venv` and `vllm_venv` with tail-on-error diagnostics; Cells 5, 7, 8 execute `gdown`, `loaders`, `run_benchmark.py`, and `python -m eval.benchmark.report` inside `bench_venv`.
+- **Kaggle Dataset Bundle (`scripts/make_kaggle_dataset.py`)**:
+  - Corrected 1-char transcription typo in `RUNLOG.md` SHA-256 for `bird/dev_20240627/dev_tables.json` (`bc4def`, matching original command output).
+  - Built git-ignored `kaggle_upload/benchmarks/` (`861` files including `MANIFEST.sha256`, `5,120,845,332` bytes / `4.769 GiB`): Spider dev (`1,034` questions, `20` DBs + test suites) + BIRD dev (`1,534` questions, `11` DBs), `0` missing DBs, SHA-256 match verified, gold-SQL `150/150` EX & TS (Spider) and `150/150` EX (BIRD).
+  - Updated `notebooks/README.md` with private Kaggle Dataset upload instructions and Cell 5 with a clear Google Drive quota error message.
+
 
 
 

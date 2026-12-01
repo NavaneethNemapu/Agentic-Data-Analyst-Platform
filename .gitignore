@@ -54,5 +54,6 @@ data/system.db
 /data/benchmarks/
 /backend/data/benchmarks/
 results/
+kaggle_upload/
 
 

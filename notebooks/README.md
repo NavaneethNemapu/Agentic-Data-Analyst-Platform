@@ -5,24 +5,24 @@ Use [`run_benchmark_kaggle.ipynb`](./run_benchmark_kaggle.ipynb) to evaluate the
 ## 1. Turn On GPU & Internet
 1. Open the notebook in Kaggle (or upload to Google Colab).
 2. In Kaggle's right-hand **Notebook Options** sidebar:
-   - **Accelerator**: select **GPU T4 x2** (recommended: runs `Qwen/Qwen2.5-Coder-7B-Instruct` in FP16 with `--tensor-parallel-size 2`) or **GPU T4** (16 GB: automatically selects `Qwen/Qwen2.5-Coder-7B-Instruct-AWQ` with `--quantization awq --dtype half`).
-   - **Internet**: toggle **On** (required to install packages into `vllm_venv`, clone the GitHub repo, and download model weights / datasets if not attached).
+   - **Accelerator**: select **GPU T4 x2** (runs `Qwen/Qwen2.5-Coder-7B-Instruct` in FP16 with `--tensor-parallel-size 2`) or **GPU T4** (16 GB: automatically selects `Qwen/Qwen2.5-Coder-7B-Instruct-AWQ` with `--quantization awq --dtype half`).
+   - **Internet**: toggle **On** (needs a phone-verified Kaggle account; required to install Python 3.12 `uv` venvs, clone the GitHub repo, and download model weights).
    - *(On P100 GPUs, compute capability is 6.0, so the notebook automatically falls back to Ollama with `qwen2.5-coder:7b`.)*
 
-## 2. Optional: Attach Spider & BIRD as a Read-Only Kaggle Dataset
-To avoid re-downloading ~1.8 GB across sessions:
-1. Upload `data/benchmarks/` (`spider/` and `bird/`) as a private Kaggle Dataset (e.g., `spider-bird-benchmarks`).
-2. Click **+ Add Input** and attach the dataset.
-3. Set `DATA_DIR = "/kaggle/input/spider-bird-benchmarks"` in Cell 1.
-   - `DATA_DIR` is treated strictly **read-only**; the notebook skips downloading datasets if `dev.json` and the DB folders exist, and places pinned evaluators in `/kaggle/working/evaluators`.
-4. Set `REPO_URL = "https://github.com/NavaneethNemapu/Agentic-Data-Analyst-Platform"` (add `HF_TOKEN` / `GITHUB_TOKEN` in **Add-ons -> Secrets** only if private).
+## 2. Using an attached Kaggle Dataset (recommended)
+Google Drive often rate-limits `test_suite_databases.zip` on Kaggle. Creating a private Kaggle Dataset once avoids Google Drive downloads completely:
+1. Locally run `python scripts/make_kaggle_dataset.py` to build `./kaggle_upload/benchmarks/` containing only the verified Spider dev (20 DBs + test suites) and BIRD dev (11 DBs) files.
+2. On Kaggle, click **Create -> New Dataset**, upload the contents of `kaggle_upload/benchmarks` (so `spider/` and `bird/` are at the top level), and keep it **Private**.
+3. In your notebook, click **+ Add Input** and attach that dataset.
+4. Run a cell with `!find /kaggle/input -maxdepth 3 -name spider` to confirm the mount path.
+5. Set `DATA_DIR` in Cell 1 to the parent folder containing `spider/` and `bird/` (e.g., `DATA_DIR = "/kaggle/input/spider-bird-dev"`).
+   - `DATA_DIR` is treated strictly **read-only**; the notebook skips dataset downloads and clones only the pinned evaluators into `/kaggle/working/evaluators`.
 
 ## 3. Running All Systems in Shards & Resuming After a Session Ends
-- `SYSTEMS = ["baseline", "pipeline", "pipeline_no_linker"]` runs sequentially against a single vLLM/Ollama server started once per session.
-- `vllm==0.6.6.post1` is installed in a separate `/kaggle/working/vllm_venv` so its dependencies do not conflict with the project's pinned requirements.
+- `SYSTEMS = ["baseline", "pipeline", "pipeline_no_linker"]` runs sequentially against a single vLLM/Ollama server started once per session (in isolated Python 3.12 `uv` venvs `bench_venv` and `vllm_venv`).
 - Each finished question flushes immediately to `/kaggle/working/results/<dataset>_<system>_<ev>_shard<i>of<n>.jsonl`.
 - `MAX_MINUTES = 500` stops cleanly before Kaggle's session limit.
-- **To resume**: copy your previous `/kaggle/working/results/*.jsonl` files back into `/kaggle/working/results/` (e.g. from the previous Commit output dataset) and re-run with the same `SHARD_INDEX` / `NUM_SHARDS` — completed `question_id`s are skipped automatically.
+- **To resume**: copy your previous `/kaggle/working/results/*.jsonl` files back into `/kaggle/working/results/` and re-run with the same `SHARD_INDEX` / `NUM_SHARDS` — completed `question_id`s are skipped automatically (and incompatible `model`/`quantization`/`seed`/`num_ctx` resumes are rejected).
 - Once all shards finish, run **Cell 8** to merge all shards, verify parity + official CLI reconciliation, and generate `REPORT.md` and CSVs.
 
 ## 4. Downloading Result Files
