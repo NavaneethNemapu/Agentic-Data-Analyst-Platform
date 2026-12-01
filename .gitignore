@@ -46,13 +46,13 @@ Thumbs.db
 # Runtime Uploads & SQLite artifacts
 backend/data/uploaded.db
 data/uploaded.db
-*.db
-*.sqlite
-*.sqlite3
+backend/data/system.db
+data/system.db
 *.db-journal
 
 # Benchmark datasets and results
-data/
+/data/benchmarks/
+/backend/data/benchmarks/
 results/
 
 

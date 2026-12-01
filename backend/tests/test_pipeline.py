@@ -17,7 +17,7 @@ async def test_workflow_state_machine_single_step():
                         with patch.object(pipeline.validator.llm, "generate", new_callable=AsyncMock) as mock_valid:
                             mock_valid.return_value = '{"is_valid": true, "feedback": "", "explanation": "Done.", "chart_type": "table"}'
                             
-                            result = await pipeline.run("Get users")
+                            result = await pipeline.run("Get users", aer_enabled=False)
                             
                             assert result["status"] == "success"
                             assert result["plan"] == ["Get users"]
@@ -41,7 +41,7 @@ async def test_workflow_state_machine_multi_step():
                         with patch.object(pipeline.validator.llm, "generate", new_callable=AsyncMock) as mock_valid:
                             mock_valid.return_value = '{"is_valid": true, "feedback": "", "explanation": "Multi Done.", "chart_type": "bar"}'
                             
-                            result = await pipeline.run("Do two things")
+                            result = await pipeline.run("Do two things", aer_enabled=False)
                             
                             assert result["status"] == "success"
                             assert result["plan"] == ["Step 1", "Step 2"]

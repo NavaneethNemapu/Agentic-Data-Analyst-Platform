@@ -1,4 +1,14 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_INSECURE_SECRET_PLACEHOLDERS = {
+    "",
+    "replace-this-in-production",
+    "your-secret-key-here",
+    "secret-major-project-key",
+    "agentic-secret-key-fallback",
+}
+
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Agentic AI Data Analyst Assistant"
@@ -34,8 +44,18 @@ class Settings(BaseSettings):
     # Redis/Celery
     REDIS_URL: str = "redis://localhost:6379/0"
 
-    # Security
-    SECRET_KEY: str = "replace-this-in-production"
+    # Security (required; no insecure default)
+    SECRET_KEY: str
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def validate_secret_key(cls, value: str) -> str:
+        cleaned = (value or "").strip()
+        if cleaned.lower() in _INSECURE_SECRET_PLACEHOLDERS or len(cleaned) < 16:
+            raise ValueError(
+                "SECRET_KEY must be set to a strong random string (at least 16 characters, not a placeholder)."
+            )
+        return cleaned
 
     model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
 

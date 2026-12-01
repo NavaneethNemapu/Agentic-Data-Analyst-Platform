@@ -120,6 +120,13 @@
 - **Secrets Audit**: No API keys in git history; real keys (`GROQ_API_KEY`, `SAMBANOVA_API_KEY`) reside only in gitignored `.env` / `backend/.env`. Flagged already-tracked DB/memory files (`backend/data/system.db`, `backend/data/target.db`, `backend/data/experience_memory.json`, `data/system.db`, `data/target.db`, `data/experience_memory.json`) and history demo password / fallback `SECRET_KEY` for user review.
 - **Notebook Hardening**: Default `LIMIT = 3`, `DATASET = "spider"`, `SYSTEMS = ["baseline", "pipeline", "pipeline_no_linker"]`; added Python/PyTorch/vLLM/Ollama/GPU branch printout, 60-line server log tail on failure/timeout, and per-system dry-run summary printout.
 
+## History Cleanup, Security Hardening & Resume Safety
+- **History Cleanup**: Created mirror backup `../repo-backup.git`, ran `git filter-repo --force --invert-paths --path backend/data/system.db --path data/system.db`, verified `git log --all --full-history -- '*system.db'` is empty and non-DB source files match backup (`0` diffs), re-added `origin`, and reset `backend/data/experience_memory.json` and `data/experience_memory.json` to the original 3 seeded e-commerce entries.
+- **`.gitignore`**: Replaced blanket `data/` rule with `/data/benchmarks/`, `/backend/data/benchmarks/`, `results/`, `*.db-journal`, `backend/data/system.db`, `data/system.db`, `backend/data/uploaded.db`, `data/uploaded.db` while keeping `target.db` and `experience_memory.json` tracked.
+- **Security Hardening**: Removed default/placeholder `SECRET_KEY` in `backend/app/core/config.py`, `backend/app/core/security.py`, and `docker-compose.yml`; updated `.env.example`; replaced hardcoded demo password in `frontend/src/components/AuthModal.jsx` with `VITE_DEMO_ANALYST_PASSWORD` env toggle.
+- **Notebook & Resume Safety**: Raised server readiness timeout to `1200s`, added optional `NCCL_P2P_DISABLE=False` toggle for Kaggle T4 x2, and added `validate_resume_compatibility` in `run_benchmark.py` to refuse resuming mismatched `model`/`quantization`/`seed`/`num_ctx`.
+
+
 
 
 

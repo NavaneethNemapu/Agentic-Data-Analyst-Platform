@@ -17,7 +17,7 @@ services:
       - TARGET_DB_URL=sqlite:///./data/target.db
       - SYSTEM_DB_URL=sqlite:///./data/system.db
       - REDIS_URL=redis://redis:6379/0
-      - SECRET_KEY=${SECRET_KEY:-secret-major-project-key}
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env before starting}
     volumes:
       - ./backend/data:/app/data
     depends_on:

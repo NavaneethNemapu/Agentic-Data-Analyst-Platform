@@ -50,7 +50,15 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
     }
   };
 
+  const demoPassword = import.meta.env.VITE_DEMO_ANALYST_PASSWORD;
+  const demoUsername = import.meta.env.VITE_DEMO_ANALYST_USERNAME || 'demo_analyst';
+  const demoEmail = import.meta.env.VITE_DEMO_ANALYST_EMAIL || 'demo_analyst@agentic-ai.io';
+
   const handleDemoLogin = async () => {
+    if (!demoPassword) {
+      setError('Demo login is disabled: configure VITE_DEMO_ANALYST_PASSWORD for local demo mode.');
+      return;
+    }
     setError(null);
     setIsLoading(true);
     // Attempt login as demo analyst; if not existing, sign up demo user
@@ -59,8 +67,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username_or_email: 'demo_analyst',
-          password: 'Password123!'
+          username_or_email: demoUsername,
+          password: demoPassword
         })
       });
 
@@ -70,9 +78,9 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            username: 'demo_analyst',
-            email: 'demo_analyst@agentic-ai.io',
-            password: 'Password123!',
+            username: demoUsername,
+            email: demoEmail,
+            password: demoPassword,
             role: 'Lead Data Analyst'
           })
         });
@@ -211,19 +219,23 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
             )}
           </button>
 
-          <div className="auth-demo-divider">
-            <span>or instant access</span>
-          </div>
+          {demoPassword && (
+            <>
+              <div className="auth-demo-divider">
+                <span>or instant access</span>
+              </div>
 
-          <button
-            type="button"
-            className="auth-demo-btn"
-            onClick={handleDemoLogin}
-            disabled={isLoading}
-          >
-            <Sparkles size={15} />
-            <span>Try as Demo Analyst (1-Click)</span>
-          </button>
+              <button
+                type="button"
+                className="auth-demo-btn"
+                onClick={handleDemoLogin}
+                disabled={isLoading}
+              >
+                <Sparkles size={15} />
+                <span>Try as Demo Analyst (1-Click)</span>
+              </button>
+            </>
+          )}
         </form>
       </div>
     </div>

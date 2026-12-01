@@ -9,6 +9,7 @@ import logging
 import os
 import platform
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -25,13 +26,14 @@ BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-# Isolate system.db BEFORE importing app.db.system_db or app.services.pipeline
+# Isolate system.db and ensure offline benchmark can import Settings without an app .env
 _TMP_SYSTEM_DB = Path(tempfile.gettempdir()) / f"ada_benchmark_system_{os.getpid()}_{uuid.uuid4().hex[:8]}.db"
 os.environ["SYSTEM_DB_URL"] = f"sqlite:///{_TMP_SYSTEM_DB.as_posix()}"
 
 from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(BACKEND_DIR / ".env")
+os.environ.setdefault("SECRET_KEY", secrets.token_hex(32))
 
 from app.core.config import settings  # noqa: E402
 from app.db.target import execute_query, get_schema, validate_sql_safety  # noqa: E402
@@ -610,6 +612,34 @@ def load_existing_jsonl(out_path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def validate_resume_compatibility(
+    existing_rows: list[dict[str, Any]],
+    model: str,
+    quantization: str,
+    seed: int,
+    num_ctx: int,
+    out_path: Path,
+) -> None:
+    """Refuse to resume an existing JSONL if model, quantization, seed, or num_ctx differ."""
+    expected = {
+        "model": model,
+        "quantization": quantization,
+        "seed": seed,
+        "num_ctx": num_ctx,
+    }
+    for row in existing_rows:
+        mismatches = {}
+        for field, exp_val in expected.items():
+            actual = row.get(field)
+            if actual != exp_val:
+                mismatches[field] = {"existing": actual, "current": exp_val}
+        if mismatches:
+            raise ValueError(
+                f"Cannot resume '{out_path}': existing row qid={row.get('question_id')} has incompatible settings "
+                f"{mismatches}. Delete '{out_path}' or change the run tag / --out filename."
+            )
+
+
 async def run_benchmark_async(args: argparse.Namespace) -> None:
     if os.environ.get("PYTHONHASHSEED") != "0":
         print(
@@ -628,19 +658,27 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
     if args.limit is not None and args.limit > 0:
         questions = questions[: args.limit]
 
-    out_path = Path(args.out)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-
-    existing_rows = load_existing_jsonl(out_path)
-    done_ids = {str(r["question_id"]) for r in existing_rows}
-    pending = [q for q in questions if q.question_id not in done_ids]
-
     if args.quantization:
         quantization_str = args.quantization
     elif args.provider == "ollama":
         quantization_str = "Q4_K_M (Ollama default)"
     else:
         quantization_str = "FP16 (vLLM)"
+
+    out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    existing_rows = load_existing_jsonl(out_path)
+    validate_resume_compatibility(
+        existing_rows,
+        model=args.model,
+        quantization=quantization_str,
+        seed=args.seed,
+        num_ctx=args.num_ctx,
+        out_path=out_path,
+    )
+    done_ids = {str(r["question_id"]) for r in existing_rows}
+    pending = [q for q in questions if q.question_id not in done_ids]
 
     print(
         f"Dataset={args.dataset} | System={args.system} | Provider={args.provider} | Model={args.model} | "

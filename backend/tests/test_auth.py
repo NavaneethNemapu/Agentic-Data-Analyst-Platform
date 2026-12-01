@@ -89,3 +89,17 @@ def test_signup_login_dashboard_flow():
     assert unauth_sess.status_code == 403
     auth_sess = client.get(f"/api/auth/sessions/{session_id}", headers=headers)
     assert auth_sess.status_code == 200
+
+
+def test_settings_rejects_missing_or_placeholder_secret_key(monkeypatch):
+    from pydantic import ValidationError
+    from app.core.config import Settings
+
+    for bad_key in ("", "replace-this-in-production", "your-secret-key-here", "secret-major-project-key", "short"):
+        monkeypatch.setenv("SECRET_KEY", bad_key)
+        with pytest.raises(ValidationError):
+            Settings(_env_file=None)
+
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)

@@ -43,7 +43,9 @@ def create_access_token(data: dict, expires_in_seconds: int = 86400 * 7) -> str:
     payload_b64 = _b64encode_str(json.dumps(payload, separators=(',', ':')).encode('utf-8'))
     
     signing_input = f"{header_b64}.{payload_b64}".encode('utf-8')
-    secret = (settings.SECRET_KEY or "agentic-secret-key-fallback").encode('utf-8')
+    if not settings.SECRET_KEY:
+        raise RuntimeError("SECRET_KEY is not configured.")
+    secret = settings.SECRET_KEY.encode('utf-8')
     signature = hmac.new(secret, signing_input, hashlib.sha256).digest()
     sig_b64 = _b64encode_str(signature)
     
@@ -58,7 +60,9 @@ def decode_access_token(token: str) -> Optional[dict]:
         header_b64, payload_b64, sig_b64 = parts
         
         signing_input = f"{header_b64}.{payload_b64}".encode('utf-8')
-        secret = (settings.SECRET_KEY or "agentic-secret-key-fallback").encode('utf-8')
+        if not settings.SECRET_KEY:
+            return None
+        secret = settings.SECRET_KEY.encode('utf-8')
         expected_sig = hmac.new(secret, signing_input, hashlib.sha256).digest()
         actual_sig = _b64decode_str(sig_b64)
         

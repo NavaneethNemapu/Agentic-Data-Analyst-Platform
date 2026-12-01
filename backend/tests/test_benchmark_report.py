@@ -1,6 +1,7 @@
+from pathlib import Path
 import pytest
 from eval.benchmark.report import assert_run_parity, exact_mcnemar_pvalue, wilson_ci
-from eval.benchmark.run_benchmark import clean_single_line_sql
+from eval.benchmark.run_benchmark import clean_single_line_sql, validate_resume_compatibility
 
 
 def test_clean_single_line_sql_preserves_spaces():
@@ -36,3 +37,12 @@ def test_stats_helpers():
     pct, lo, hi = wilson_ci(10, 20)
     assert pct == 50.0 and 0.0 < lo < 50.0 < hi < 100.0
     assert exact_mcnemar_pvalue(6, 0) == pytest.approx(0.03125)
+
+
+def test_validate_resume_compatibility():
+    rows = [{"question_id": "0", "model": "m1", "quantization": "AWQ", "seed": 42, "num_ctx": 8192}]
+    validate_resume_compatibility(rows, model="m1", quantization="AWQ", seed=42, num_ctx=8192, out_path=Path("r.jsonl"))
+    with pytest.raises(ValueError, match="Cannot resume"):
+        validate_resume_compatibility(rows, model="m2", quantization="AWQ", seed=42, num_ctx=8192, out_path=Path("r.jsonl"))
+    with pytest.raises(ValueError, match="Delete"):
+        validate_resume_compatibility(rows, model="m1", quantization="FP16", seed=42, num_ctx=8192, out_path=Path("r.jsonl"))
