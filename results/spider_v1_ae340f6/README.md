@@ -8,6 +8,10 @@
   - `pipeline`: `64.3%` EX
   - `pipeline_no_linker`: `69.6%` EX (`937/1034`)
 
+## Provenance & Metric Notes
+- **Schema / Versioning**: `v1` JSONL rows generated at commit `ae340f6` do **not** contain a `pipeline_version` field, and their `"system"` field is `"pipeline"` (`= v1`).
+- **Valid SQL Comparability**: In `v1`, `run_pipeline_question` computed `exec_valid_sql = bool(status == "success" and sql != "")`, so `"Valid SQL"` counted validator rejections (`180` of `253` pipeline errors) as invalid even though their SQL executed against SQLite without a database error. Consequently, `v1` `"Valid SQL"` is **not** comparable with `v2` (where exhausted validator retries preserve executable candidates as `status="success"` / `final_status="unverified_warning"`). Official Spider EX and TS scores are unaffected by this metric difference.
+
 ## Expected Output Filenames
 Place Kaggle v1 output artifacts from that run in this folder with these exact names (do not commit large result bundles unnecessarily unless intentionally archived):
 

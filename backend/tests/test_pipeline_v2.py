@@ -9,7 +9,7 @@ from app.services.context_budget import estimate_tokens, fit_prompt_to_budget, g
 from app.services.experience_bank import ExperienceBank
 from app.services.pipeline import WorkflowStateMachine
 from eval.benchmark.loaders import BenchmarkQuestion
-from eval.benchmark.run_benchmark import parse_args, run_pipeline_question
+from eval.benchmark.run_benchmark import parse_args, run_pipeline_question, validate_resume_compatibility
 
 
 SMALL_SCHEMA = (
@@ -279,3 +279,63 @@ async def test_run_benchmark_system_version_mapping():
     assert out["pipeline_version"] == "v2"
     assert out["final_status"] == "ok"
     assert out["exec_valid_sql"] is True
+
+
+def test_validate_resume_compatibility_pipeline_version_safety():
+    base_row = {"question_id": "0", "model": "m1", "quantization": "FP16 (vLLM)", "seed": 42, "num_ctx": 8192}
+
+    # Refuses when current run is v2 and existing row is missing pipeline_version
+    with pytest.raises(ValueError, match="pipeline_version"):
+        validate_resume_compatibility(
+            [dict(base_row)],
+            model="m1",
+            quantization="FP16 (vLLM)",
+            seed=42,
+            num_ctx=8192,
+            out_path=Path("r.jsonl"),
+            pipeline_version="v2",
+        )
+
+    # Refuses when existing row has pipeline_version='v1' and current run is 'v2'
+    with pytest.raises(ValueError, match="pipeline_version"):
+        validate_resume_compatibility(
+            [{**base_row, "pipeline_version": "v1"}],
+            model="m1",
+            quantization="FP16 (vLLM)",
+            seed=42,
+            num_ctx=8192,
+            out_path=Path("r.jsonl"),
+            pipeline_version="v2",
+        )
+
+    # Refuses when existing row has pipeline_version='v2' and current run is 'v1'
+    with pytest.raises(ValueError, match="pipeline_version"):
+        validate_resume_compatibility(
+            [{**base_row, "pipeline_version": "v2"}],
+            model="m1",
+            quantization="FP16 (vLLM)",
+            seed=42,
+            num_ctx=8192,
+            out_path=Path("r.jsonl"),
+            pipeline_version="v1",
+        )
+
+    # Allows matching v2->v2, and allows legacy ae340f6 rows (missing pipeline_version) when resuming v1
+    validate_resume_compatibility(
+        [{**base_row, "pipeline_version": "v2"}],
+        model="m1",
+        quantization="FP16 (vLLM)",
+        seed=42,
+        num_ctx=8192,
+        out_path=Path("r.jsonl"),
+        pipeline_version="v2",
+    )
+    validate_resume_compatibility(
+        [dict(base_row)],
+        model="m1",
+        quantization="FP16 (vLLM)",
+        seed=42,
+        num_ctx=8192,
+        out_path=Path("r.jsonl"),
+        pipeline_version="v1",
+    )

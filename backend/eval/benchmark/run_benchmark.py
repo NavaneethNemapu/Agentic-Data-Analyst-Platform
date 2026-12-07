@@ -630,8 +630,9 @@ def validate_resume_compatibility(
     seed: int,
     num_ctx: int,
     out_path: Path,
+    pipeline_version: str | None = None,
 ) -> None:
-    """Refuse to resume an existing JSONL if model, quantization, seed, or num_ctx differ."""
+    """Refuse to resume an existing JSONL if model, quantization, seed, num_ctx, or pipeline_version differ."""
     expected = {
         "model": model,
         "quantization": quantization,
@@ -644,6 +645,18 @@ def validate_resume_compatibility(
             actual = row.get(field)
             if actual != exp_val:
                 mismatches[field] = {"existing": actual, "current": exp_val}
+        actual_pv = row.get("pipeline_version")
+        if pipeline_version == "v2":
+            if actual_pv != "v2":
+                mismatches["pipeline_version"] = {
+                    "existing": actual_pv if actual_pv is not None else "<missing>",
+                    "current": pipeline_version,
+                }
+        elif actual_pv is not None and actual_pv != pipeline_version:
+            mismatches["pipeline_version"] = {
+                "existing": actual_pv,
+                "current": pipeline_version,
+            }
         if mismatches:
             raise ValueError(
                 f"Cannot resume '{out_path}': existing row qid={row.get('question_id')} has incompatible settings "
@@ -679,6 +692,16 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
+    req_version_override = getattr(args, "pipeline_version", None)
+    if req_version_override:
+        eff_pipeline_version: str | None = req_version_override
+    elif args.system == "pipeline_v1":
+        eff_pipeline_version = "v1"
+    elif args.system in ("pipeline", "pipeline_no_linker"):
+        eff_pipeline_version = "v2"
+    else:
+        eff_pipeline_version = None
+
     existing_rows = load_existing_jsonl(out_path)
     validate_resume_compatibility(
         existing_rows,
@@ -687,6 +710,7 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
         seed=args.seed,
         num_ctx=args.num_ctx,
         out_path=out_path,
+        pipeline_version=eff_pipeline_version,
     )
     done_ids = {str(r["question_id"]) for r in existing_rows}
     pending = [q for q in questions if q.question_id not in done_ids]
@@ -704,15 +728,6 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
 
     pipeline: WorkflowStateMachine | None = None
     empty_bank = ExperienceBank(storage_path=None, auto_seed=False)
-    req_version_override = getattr(args, "pipeline_version", None)
-    if req_version_override:
-        eff_pipeline_version: str | None = req_version_override
-    elif args.system == "pipeline_v1":
-        eff_pipeline_version = "v1"
-    elif args.system in ("pipeline", "pipeline_no_linker"):
-        eff_pipeline_version = "v2"
-    else:
-        eff_pipeline_version = None
     benchmark_mode_flag = eff_pipeline_version != "v1"
 
     if args.system in ("pipeline", "pipeline_v1", "pipeline_no_linker"):
