@@ -16,7 +16,7 @@ Google Drive often rate-limits `test_suite_databases.zip` on Kaggle. Creating a 
 3. In your notebook, click **+ Add Input** and attach that dataset.
 4. Run a cell with `!find /kaggle/input -maxdepth 3 -name spider` to confirm the mount path.
 5. Set `DATA_DIR` in Cell 1 to the parent folder containing `spider/` and `bird/` (e.g., `DATA_DIR = "/kaggle/input/spider-bird-dev"`).
-   - `DATA_DIR` is treated strictly **read-only**; the notebook skips dataset downloads and clones only the pinned evaluators into `/kaggle/working/evaluators`.
+   - `DATA_DIR` is treated strictly **read-only**; the notebook skips dataset downloads and clones only the pinned evaluators into `SCRATCH_DIR/evaluators` (`/kaggle/temp` or `/tmp/bench_scratch` on Kaggle).
 
 ## 3. Running All Systems in Shards & Resuming After a Session Ends
 - `SYSTEMS = ["baseline", "pipeline", "pipeline_no_linker"]` runs sequentially against a single vLLM/Ollama server started once per session (in isolated Python 3.12 `uv` venvs `bench_venv` and `vllm_venv`).
@@ -26,5 +26,5 @@ Google Drive often rate-limits `test_suite_databases.zip` on Kaggle. Creating a 
 - Once all shards finish, run **Cell 8** to merge all shards, verify parity + official CLI reconciliation, and generate `REPORT.md` and CSVs.
 
 ## 4. Downloading Result Files
-- In Kaggle: open the **Output** tab (`/kaggle/working/results/`) and download `*.jsonl` plus `report_<dataset>/REPORT.md`, `summary_overall.csv`, `summary_by_difficulty.csv`, `summary_by_database.csv`, `paired_comparison.csv`, and `error_analysis_sample_50.csv`.
+- In Kaggle: all repo clones, `bench_venv`/`vllm_venv`, evaluators, downloaded data, and raw server logs live in `SCRATCH_DIR` (`/kaggle/temp` or `/tmp/bench_scratch`), so the saved **Output** tab shows **only `results/`** (`/kaggle/working/results/`), containing `*.jsonl`, `report_<dataset>/REPORT.md`, CSV summaries, and `logs/server_log_tail.txt` (last 2,000 lines of the server log).
 - In Colab: download from the left **Files** pane under `/content/results/`.

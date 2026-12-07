@@ -9,7 +9,7 @@ from app.services.context_budget import estimate_tokens, fit_prompt_to_budget, g
 from app.services.experience_bank import ExperienceBank
 from app.services.pipeline import WorkflowStateMachine
 from eval.benchmark.loaders import BenchmarkQuestion
-from eval.benchmark.run_benchmark import parse_args, run_pipeline_question, validate_resume_compatibility
+from eval.benchmark.run_benchmark import parse_args, run_benchmark_async, run_pipeline_question, validate_resume_compatibility
 
 
 SMALL_SCHEMA = (
@@ -339,3 +339,65 @@ def test_validate_resume_compatibility_pipeline_version_safety():
         out_path=Path("r.jsonl"),
         pipeline_version="v1",
     )
+
+
+@pytest.mark.asyncio
+async def test_baseline_jsonl_resume_compatibility(tmp_path):
+    # Legacy or current baseline rows (missing pipeline_version or pipeline_version=None) must resume cleanly
+    base_row = {"question_id": "0", "model": "m1", "quantization": "FP16 (vLLM)", "seed": 42, "num_ctx": 8192}
+    validate_resume_compatibility(
+        [dict(base_row), {**base_row, "question_id": "1", "pipeline_version": None}],
+        model="m1",
+        quantization="FP16 (vLLM)",
+        seed=42,
+        num_ctx=8192,
+        out_path=Path("baseline.jsonl"),
+        pipeline_version=None,
+    )
+
+    # End-to-end check that run_benchmark_async writes pipeline_version=None for baseline and can resume
+    import sqlite3
+    import json
+
+    db_file = tmp_path / "singer.sqlite"
+    conn = sqlite3.connect(db_file)
+    conn.execute("CREATE TABLE singer (id INTEGER PRIMARY KEY, name TEXT);")
+    conn.commit()
+    conn.close()
+
+    q = BenchmarkQuestion(
+        question_id="0",
+        index=0,
+        dataset="spider",
+        db_id="singer",
+        question="Count singers",
+        gold_sql="SELECT COUNT(*) FROM singer",
+        db_path=db_file,
+        schema_ddl="CREATE TABLE singer (id INTEGER PRIMARY KEY, name TEXT);",
+        difficulty="easy",
+        evidence="",
+    )
+    out_jsonl = tmp_path / "spider_baseline.jsonl"
+    mock_llm = AsyncMock()
+    mock_llm.generate.return_value = "SELECT COUNT(*) FROM singer;"
+    args = parse_args([
+        "--dataset", "spider",
+        "--system", "baseline",
+        "--provider", "vllm",
+        "--model", "m1",
+        "--out", str(out_jsonl),
+        "--skip-eval",
+    ])
+
+    with (
+        patch("eval.benchmark.run_benchmark.load_dataset", return_value=[q]),
+        patch("eval.benchmark.run_benchmark.build_llm_backend", return_value=mock_llm),
+        patch("eval.benchmark.run_benchmark.get_schema", return_value=q.schema_ddl),
+    ):
+        await run_benchmark_async(args)
+        rows = [json.loads(ln) for ln in out_jsonl.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        assert len(rows) == 1
+        assert rows[0]["system"] == "baseline"
+        assert rows[0]["pipeline_version"] is None
+        # Resuming the same baseline JSONL must pass validate_resume_compatibility without error
+        await run_benchmark_async(args)
