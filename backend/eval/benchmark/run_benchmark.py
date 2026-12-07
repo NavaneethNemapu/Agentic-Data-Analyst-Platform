@@ -240,7 +240,7 @@ class BypassSchemaLinker:
     provider = "bypass"
     model = "none"
 
-    async def link_schema(self, question: str, full_schema: str, history: str = "") -> str:
+    async def link_schema(self, question: str, full_schema: str, history: str = "", **kwargs) -> str:
         return full_schema
 
 
@@ -348,16 +348,23 @@ async def run_pipeline_question(
     pipeline: WorkflowStateMachine,
     use_evidence: bool,
     empty_bank: ExperienceBank,
+    pipeline_version: str = "v2",
+    benchmark_mode: bool = True,
+    num_ctx: int = 8192,
 ) -> dict[str, Any]:
-    """Run full pipeline or pipeline_no_linker unmodified with isolated AER & system DB."""
+    """Run pipeline / pipeline_v1 / pipeline_no_linker with isolated AER & system DB."""
     q_text = format_question_with_evidence(q, use_evidence)
     res = await pipeline.run(
         q_text,
         aer_enabled=False,
         custom_bank=empty_bank,
+        pipeline_version=pipeline_version,
+        benchmark_mode=benchmark_mode,
+        num_ctx=num_ctx,
     )
     sql = (res.get("sql") or "").strip()
     status = res.get("status")
+    final_status = res.get("final_status") or ("ok" if status == "success" else "error")
     err = res.get("error")
     gk_bypass = bool(
         status == "success"
@@ -376,6 +383,10 @@ async def run_pipeline_question(
         "exec_valid_sql": exec_valid_sql,
         "retries": int(res.get("retries", 0) or 0),
         "gk_bypass": gk_bypass,
+        "pipeline_version": res.get("pipeline_version") or pipeline_version,
+        "final_status": final_status,
+        "context_trimmed": int(res.get("context_trimmed", 0) or 0),
+        "validator_zero_row_retries": res.get("validator_zero_row_retries"),
     }
 
 
@@ -693,9 +704,19 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
 
     pipeline: WorkflowStateMachine | None = None
     empty_bank = ExperienceBank(storage_path=None, auto_seed=False)
+    req_version_override = getattr(args, "pipeline_version", None)
+    if req_version_override:
+        eff_pipeline_version: str | None = req_version_override
+    elif args.system == "pipeline_v1":
+        eff_pipeline_version = "v1"
+    elif args.system in ("pipeline", "pipeline_no_linker"):
+        eff_pipeline_version = "v2"
+    else:
+        eff_pipeline_version = None
+    benchmark_mode_flag = eff_pipeline_version != "v1"
 
-    if args.system in ("pipeline", "pipeline_no_linker"):
-        pipeline = WorkflowStateMachine()
+    if args.system in ("pipeline", "pipeline_v1", "pipeline_no_linker"):
+        pipeline = WorkflowStateMachine(pipeline_version=eff_pipeline_version)
         for agent_attr in ("schema_linker", "query_planner", "sql_generator", "validator"):
             agent = getattr(pipeline, agent_attr)
             agent.provider = args.provider
@@ -708,8 +729,8 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
         # Observation-only wrapper on ValidatorAgent.validate to count 0-row retries
         orig_validate = pipeline.validator.validate
 
-        async def _observed_validate(question: str, sql: str, result: list, history: str = "") -> dict:
-            val_data = await orig_validate(question, sql, result, history=history)
+        async def _observed_validate(question: str, sql: str, result: list, history: str = "", **kwargs) -> dict:
+            val_data = await orig_validate(question, sql, result, history=history, **kwargs)
             if isinstance(result, list) and len(result) == 0 and not val_data.get("is_valid", True):
                 tracker.validator_zero_row_retries += 1
             return val_data
@@ -760,6 +781,10 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
             retries = 0
             exec_valid_sql = False
             gk_bypass = False
+            rec_pipeline_version = eff_pipeline_version
+            final_status = "error"
+            context_trimmed = 0
+            zero_row_retries = 0
 
             try:
                 # Verify per-question SQLite connection opens cleanly
@@ -774,7 +799,15 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
                 else:
                     assert pipeline is not None
                     res = await asyncio.wait_for(
-                        run_pipeline_question(q, pipeline, args.use_evidence, empty_bank),
+                        run_pipeline_question(
+                            q,
+                            pipeline,
+                            args.use_evidence,
+                            empty_bank,
+                            pipeline_version=eff_pipeline_version or "v2",
+                            benchmark_mode=benchmark_mode_flag,
+                            num_ctx=args.num_ctx,
+                        ),
                         timeout=args.timeout,
                     )
                 pred_sql = res.get("predicted_sql", "")
@@ -782,11 +815,20 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
                 exec_valid_sql = bool(res.get("exec_valid_sql", False))
                 retries = int(res.get("retries", 0) or 0)
                 gk_bypass = bool(res.get("gk_bypass", False))
+                rec_pipeline_version = res.get("pipeline_version", eff_pipeline_version)
+                final_status = res.get("final_status") or ("ok" if exec_valid_sql else "error")
+                context_trimmed = int(res.get("context_trimmed", 0) or 0)
+                if res.get("validator_zero_row_retries") is not None:
+                    zero_row_retries = int(res["validator_zero_row_retries"])
+                else:
+                    zero_row_retries = tracker.validator_zero_row_retries
             except asyncio.TimeoutError:
                 timed_out = True
                 err_msg = f"Timeout after {args.timeout}s"
+                final_status = "error"
             except Exception as e:
                 err_msg = f"{type(e).__name__}: {e}"
+                final_status = "error"
 
             latency_s = round(time.perf_counter() - t0, 3)
 
@@ -795,6 +837,7 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
                 "index": q.index,
                 "dataset": q.dataset,
                 "system": args.system,
+                "pipeline_version": rec_pipeline_version,
                 "provider": args.provider,
                 "model": args.model,
                 "quantization": quantization_str,
@@ -808,6 +851,7 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
                 "predicted_sql": pred_sql,
                 "gold_sql": q.gold_sql,
                 "error": err_msg,
+                "final_status": final_status,
                 "timed_out": timed_out,
                 "exec_valid_sql": exec_valid_sql,
                 "llm_calls": tracker.llm_calls,
@@ -817,8 +861,9 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
                 "completion_tokens": tracker.completion_tokens if tracker.has_token_counts else None,
                 "total_tokens": tracker.total_tokens if tracker.has_token_counts else None,
                 "truncations": tracker.truncations,
+                "context_trimmed": context_trimmed,
                 "gk_bypass": gk_bypass,
-                "validator_zero_row_retries": tracker.validator_zero_row_retries,
+                "validator_zero_row_retries": zero_row_retries,
                 "sandbox_rejected_pred": tracker.sandbox_rejected_pred,
                 "sandbox_rejected_gold": gold_sandbox_rejected,
                 "sandbox_replace_fn_gold": gold_uses_replace_fn,
@@ -877,7 +922,13 @@ async def run_benchmark_async(args: argparse.Namespace) -> None:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run Spider or BIRD benchmark evaluation.")
     parser.add_argument("--dataset", required=True, choices=["spider", "bird"])
-    parser.add_argument("--system", required=True, choices=["baseline", "pipeline", "pipeline_no_linker"])
+    parser.add_argument("--system", required=True, choices=["baseline", "pipeline", "pipeline_v1", "pipeline_no_linker"])
+    parser.add_argument(
+        "--pipeline-version",
+        default=None,
+        choices=["v1", "v2"],
+        help="Override pipeline version (defaults to v1 for pipeline_v1, v2 for pipeline/pipeline_no_linker)",
+    )
     parser.add_argument("--provider", required=True, choices=["ollama", "vllm"])
     parser.add_argument("--model", required=True)
     parser.add_argument("--limit", type=int, default=None)

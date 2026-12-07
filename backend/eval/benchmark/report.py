@@ -312,6 +312,8 @@ def generate_reports(
         errors = sum(1 for r in recs if r.get("error"))
         retries = sum(int(r.get("retries") or 0) for r in recs)
         truncations = sum(int(r.get("truncations") or 0) for r in recs)
+        context_trimmed = sum(int(r.get("context_trimmed") or 0) for r in recs)
+        unverified_warnings = sum(1 for r in recs if r.get("final_status") == "unverified_warning")
         gk_bypass = sum(1 for r in recs if r.get("gk_bypass"))
         zero_row_retries = sum(int(r.get("validator_zero_row_retries") or 0) for r in recs)
         sbx_pred = sum(1 for r in recs if r.get("sandbox_rejected_pred"))
@@ -326,6 +328,8 @@ def generate_reports(
             "error_count": errors,
             "timeout_count": timeouts,
             "truncation_count": truncations,
+            "context_trimmed": context_trimmed,
+            "unverified_warnings": unverified_warnings,
             "gk_bypass_count": gk_bypass,
             "validator_zero_row_retries": zero_row_retries,
             "sandbox_rejected_pred": sbx_pred,
@@ -398,7 +402,13 @@ def generate_reports(
 
     # 4. Paired comparisons (pipeline vs baseline, and any ablation pair)
     paired_rows: list[dict[str, Any]] = []
-    pairs = [("pipeline", "baseline"), ("pipeline_no_linker", "baseline"), ("pipeline", "pipeline_no_linker")]
+    pairs = [
+        ("pipeline", "baseline"),
+        ("pipeline_v1", "baseline"),
+        ("pipeline", "pipeline_v1"),
+        ("pipeline_no_linker", "baseline"),
+        ("pipeline", "pipeline_no_linker"),
+    ]
     for sys_a, sys_b in pairs:
         if sys_a not in runs or sys_b not in runs:
             continue
@@ -479,6 +489,7 @@ def generate_reports(
         "3. Fixed target.py sandbox AST check to allow exp.Intersect and exp.Except alongside exp.Select and exp.Union (found 69 Spider and 2 BIRD gold queries blocked otherwise).",
         "4. Isolated benchmark state with aer_enabled=False, empty custom ExperienceBank, and temporary SYSTEM_DB_URL.",
         "5. Enforced PYTHONHASHSEED=0 for deterministic SemanticVectorSchemaRetriever hashing.",
+        "6. Added `pipeline_version` (`v1` legacy vs `v2` fixed) and `benchmark_mode=True` (disables the product general-knowledge chat bypass during `v2` benchmark evaluation while leaving `benchmark_mode=False` product behaviour intact).",
     ]
 
     lines = [
@@ -533,12 +544,12 @@ def generate_reports(
             )
 
     lines.extend(["", "## Diagnostic Counters", ""])
-    lines.append("| System | Truncations | GK Bypass | Val 0-Row Retries | Sandbox Rej Pred | Sandbox Rej Gold | Gold w/ REPLACE() | Gold Changed by Single-Line |")
-    lines.append("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    lines.append("| System | Truncations | Context Trimmed | Unverified Warnings | GK Bypass | Val 0-Row Retries | Sandbox Rej Pred | Sandbox Rej Gold | Gold w/ REPLACE() | Gold Changed by Single-Line |")
+    lines.append("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
     for row in overall_rows:
         lines.append(
-            f"| `{row['system']}` | {row['truncation_count']} | {row['gk_bypass_count']} | "
-            f"{row['validator_zero_row_retries']} | {row['sandbox_rejected_pred']} | "
+            f"| `{row['system']}` | {row['truncation_count']} | {row['context_trimmed']} | {row['unverified_warnings']} | "
+            f"{row['gk_bypass_count']} | {row['validator_zero_row_retries']} | {row['sandbox_rejected_pred']} | "
             f"{row['sandbox_rejected_gold']} | {row['sandbox_replace_fn_gold']} | {row['gold_changed_by_single_line']} |"
         )
 

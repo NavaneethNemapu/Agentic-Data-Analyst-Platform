@@ -2,12 +2,55 @@ from app.agents.sql_generator import SQLGeneratorAgent
 from app.agents.schema_linker import SchemaLinkerAgent
 from app.agents.query_planner import QueryPlannerAgent
 from app.agents.validator import ValidatorAgent
+from app.core.config import settings
 from app.db.target import execute_query, get_schema
 from app.db.system_db import SessionLocal, ChatSession, ChatMessage, UserQuery
 from app.services.experience_bank import experience_bank
 import asyncio
 import re
 import uuid
+
+
+def _extract_table_column_summary(schema_text: str) -> str:
+    """Build a compact 'table(col1, col2, ...)' directory from DDL blocks for retry hints."""
+    lines_out: list[str] = []
+    pattern = re.compile(
+        r'CREATE\s+TABLE\s+["`]?([a-zA-Z0-9_ ]+?)["`]?\s*\((.*?)\)\s*;',
+        re.IGNORECASE | re.DOTALL,
+    )
+    skip_prefixes = ("primary key", "foreign key", "unique", "check", "constraint")
+    for m in pattern.finditer(schema_text or ""):
+        tname = m.group(1).strip()
+        body = m.group(2)
+        cols: list[str] = []
+        for raw_ln in body.splitlines():
+            ln = re.sub(r"--.*$", "", raw_ln).strip().rstrip(",")
+            if not ln:
+                continue
+            if ln.lower().startswith(skip_prefixes):
+                continue
+            cm = re.match(r'^["`]?([a-zA-Z0-9_ ]+?)["`]?\s+', ln)
+            if cm:
+                cols.append(cm.group(1).strip())
+        lines_out.append(f"{tname}({', '.join(cols)})" if cols else tname)
+    return "\n".join(lines_out)
+
+
+def _format_intermediate_results(intermediate_results: list, max_chars: int = 1500) -> str:
+    """Bounded summary of previous step outputs so multi-step prompts never overflow context."""
+    parts: list[str] = []
+    for idx, res in enumerate(intermediate_results, start=1):
+        if isinstance(res, list):
+            preview = str(res[:5])
+            if len(preview) > 400:
+                preview = preview[:400] + "..."
+            parts.append(f"Step {idx} ({len(res)} rows): {preview}")
+        else:
+            parts.append(f"Step {idx}: {str(res)[:400]}")
+    text = "; ".join(parts)
+    if len(text) > max_chars:
+        text = text[:max_chars] + "...[truncated]"
+    return text
 
 def generate_dynamic_suggestions(question: str, result: list | None) -> list[str]:
     q = (question or "").lower()
@@ -82,14 +125,16 @@ class WorkflowStateMachine:
         sql_generator_provider: str | None = None,
         sql_generator_model: str | None = None,
         validator_provider: str | None = None,
-        validator_model: str | None = None
+        validator_model: str | None = None,
+        pipeline_version: str | None = None,
     ):
         self.schema_linker = SchemaLinkerAgent(provider=schema_linker_provider, model=schema_linker_model)
         self.query_planner = QueryPlannerAgent(provider=query_planner_provider, model=query_planner_model)
         self.sql_generator = SQLGeneratorAgent(provider=sql_generator_provider, model=sql_generator_model)
         self.validator = ValidatorAgent(provider=validator_provider, model=validator_model)
+        self.pipeline_version = pipeline_version
         self.max_retries = 3
-        
+
     async def run(
         self,
         question: str,
@@ -101,8 +146,18 @@ class WorkflowStateMachine:
         aer_enabled: bool = True,
         aer_threshold: float = 0.35,
         custom_bank=None,
-        agent_pacing: float = 0.0
+        agent_pacing: float = 0.0,
+        pipeline_version: str | None = None,
+        benchmark_mode: bool = False,
+        num_ctx: int | None = None,
     ) -> dict:
+        eff_version = pipeline_version or self.pipeline_version or settings.PIPELINE_VERSION
+        eff_ctx = num_ctx if num_ctx is not None else settings.DEFAULT_NUM_CTX
+        trim_counter = {"count": 0}
+
+        def on_trim():
+            trim_counter["count"] += 1
+
         schema_linker = self.schema_linker
         query_planner = self.query_planner
         sql_generator = self.sql_generator
@@ -187,7 +242,8 @@ class WorkflowStateMachine:
             data_keywords = ["order", "customer", "product", "sales", "revenue", "price", "category", "count", "sum", "average", "avg", "total", "top", "trend", "month", "status", "spent", "profit", "margin", "rows", "column", "data", "table", "database"]
             has_data_intent = any(t in q_lower for t in schema_tables) or any(k in q_lower for k in data_keywords)
 
-            if (is_greeting or is_general_knowledge) and not has_data_intent:
+            allow_gk_bypass = (eff_version == "v1") or (not benchmark_mode)
+            if allow_gk_bypass and (is_greeting or is_general_knowledge) and not has_data_intent:
                 await report("Answering general question directly...", "info")
                 direct_ans = await validator.llm.generate(
                     f"You are a helpful Senior Data Analyst and AI assistant. Answer the user's question directly, concisely, and conversationally in 1-3 sentences without producing SQL code or markdown tables.\n\nUser Question: {question}",
@@ -205,10 +261,14 @@ class WorkflowStateMachine:
                     "plan": [],
                     "steps": [],
                     "status": "success",
+                    "final_status": "ok",
+                    "pipeline_version": eff_version,
                     "error": None,
                     "sql": "",
                     "result": None,
                     "retries": 0,
+                    "validator_zero_row_retries": 0,
+                    "context_trimmed": trim_counter["count"],
                     "explanation": final_exp,
                     "chart_type": "none",
                     "suggestions": [
@@ -227,12 +287,36 @@ class WorkflowStateMachine:
                 }
 
             await report(f"Linking relevant schema tables...{model_tag(schema_linker)}", "info")
-            pruned_schema = await schema_linker.link_schema(question, full_schema, history=history_str)
+            if eff_version == "v1":
+                pruned_schema = await schema_linker.link_schema(
+                    question, full_schema, history=history_str, pipeline_version="v1"
+                )
+            else:
+                pruned_schema = await schema_linker.link_schema(
+                    question,
+                    full_schema,
+                    history=history_str,
+                    pipeline_version=eff_version,
+                    num_ctx=eff_ctx,
+                    on_trim=on_trim,
+                )
             if agent_pacing > 0:
                 await asyncio.sleep(agent_pacing)
 
             await report(f"Planning query steps...{model_tag(query_planner)}", "info")
-            steps = await query_planner.plan(question, pruned_schema, history=history_str)
+            if eff_version == "v1":
+                steps = await query_planner.plan(
+                    question, pruned_schema, history=history_str, pipeline_version="v1"
+                )
+            else:
+                steps = await query_planner.plan(
+                    question,
+                    pruned_schema,
+                    history=history_str,
+                    pipeline_version=eff_version,
+                    num_ctx=eff_ctx,
+                    on_trim=on_trim,
+                )
             # Guarantee all planned steps are clean strings
             steps = [str(s.get("step") or s.get("description") or s) if isinstance(s, dict) else str(s) for s in steps] if isinstance(steps, list) else [question]
             if not steps:
@@ -240,27 +324,42 @@ class WorkflowStateMachine:
 
             executed_steps = []
             overall_status = "success"
+            overall_final_status = "ok"
             final_error = None
             intermediate_results = []
             final_explanation = None
             final_chart = None
             final_suggestions = []
             retrieved_exemplars = []
+            total_zero_row_retries = 0
+            full_table_summary = _extract_table_column_summary(full_schema) if eff_version != "v1" else ""
 
             for i, step in enumerate(steps):
                 if agent_pacing > 0:
                     await asyncio.sleep(agent_pacing)
                 context = ""
                 if intermediate_results:
-                    context = f"Context from previous steps: {intermediate_results}\n"
+                    if eff_version == "v1":
+                        context = f"Context from previous steps: {intermediate_results}\n"
+                    else:
+                        context = f"Context from previous steps: {_format_intermediate_results(intermediate_results)}\n"
 
                 step_query = f"{context}Current Step: {step}"
                 await report(f"Generating SQL for step {i+1}/{len(steps)}: {step}{model_tag(sql_generator)}", "info")
-                sql, exemplars = await sql_generator.generate_sql(
-                    step_query, pruned_schema, history=history_str,
-                    aer_enabled=aer_enabled, aer_threshold=aer_threshold, bank=custom_bank,
-                    original_question=question
-                )
+                if eff_version == "v1":
+                    sql, exemplars = await sql_generator.generate_sql(
+                        step_query, pruned_schema, history=history_str,
+                        aer_enabled=aer_enabled, aer_threshold=aer_threshold, bank=custom_bank,
+                        original_question=question,
+                        pipeline_version="v1",
+                    )
+                else:
+                    sql, exemplars = await sql_generator.generate_sql(
+                        step_query, pruned_schema, history=history_str,
+                        aer_enabled=aer_enabled, aer_threshold=aer_threshold, bank=custom_bank,
+                        original_question=question,
+                        pipeline_version=eff_version, num_ctx=eff_ctx, on_trim=on_trim,
+                    )
                 if exemplars:
                     retrieved_exemplars.extend(exemplars)
                     await report(f"Recalled {len(exemplars)} verified patterns from Analyst Experience Memory", "info")
@@ -268,52 +367,182 @@ class WorkflowStateMachine:
                 result = None
                 error_msg = None
                 retries = 0
+                step_zero_row_retries = 0
                 is_final_step = (i == len(steps) - 1)
 
-                for attempt in range(self.max_retries):
-                    try:
-                        await report("Executing query against database...", "info")
-                        result = execute_query(sql)
+                if eff_version == "v1":
+                    for attempt in range(self.max_retries):
+                        try:
+                            await report("Executing query against database...", "info")
+                            result = execute_query(sql)
 
-                        if is_final_step:
-                            if agent_pacing > 0:
-                                await asyncio.sleep(agent_pacing)
-                            await report(f"Validating final result...{model_tag(validator)}", "info")
-                            val_data = await validator.validate(question, sql, result, history=history_str)
-                            if not val_data.get("is_valid", True):
-                                raise ValueError(f"Validation failed: {val_data.get('feedback', 'Unknown error')}")
-                            final_explanation = val_data.get("explanation", "")
-                            final_chart = val_data.get("chart_type", "table")
-                            final_suggestions = val_data.get("suggestions", [])
-                            # Analyst Experience Replay (AER): Record newly validated analytical pattern into Experience Bank
+                            if is_final_step:
+                                if agent_pacing > 0:
+                                    await asyncio.sleep(agent_pacing)
+                                await report(f"Validating final result...{model_tag(validator)}", "info")
+                                val_data = await validator.validate(question, sql, result, history=history_str, pipeline_version="v1")
+                                if not val_data.get("is_valid", True):
+                                    raise ValueError(f"Validation failed: {val_data.get('feedback', 'Unknown error')}")
+                                final_explanation = val_data.get("explanation", "")
+                                final_chart = val_data.get("chart_type", "table")
+                                final_suggestions = val_data.get("suggestions", [])
+                                # Analyst Experience Replay (AER): Record newly validated analytical pattern into Experience Bank
+                                if aer_enabled:
+                                    active_bank = custom_bank if custom_bank is not None else experience_bank
+                                    active_bank.record_experience(question, sql)
+
+                            error_msg = None
+                            break
+                        except Exception as e:
+                            error_msg = str(e)
+                            if attempt < self.max_retries - 1:
+                                retries += 1
+                                if agent_pacing > 0:
+                                    await asyncio.sleep(agent_pacing)
+                                await report(f"Database error. Correcting SQL (Attempt {attempt+1})...", "warning")
+                                sql = await sql_generator.correct_sql(
+                                    sql, error_msg, step_query, pruned_schema, history=history_str, pipeline_version="v1"
+                                )
+                    step_final_status = "ok" if error_msg is None else "error"
+                else:
+                    best_exec: dict | None = None
+                    non_empty_val_retries = 0
+                    verified_ok = False
+
+                    for attempt in range(self.max_retries):
+                        try:
+                            await report("Executing query against database...", "info")
+                            result = execute_query(sql)
+                        except Exception as db_err:
+                            error_msg = str(db_err)
+                            if attempt < self.max_retries - 1:
+                                retries += 1
+                                if agent_pacing > 0:
+                                    await asyncio.sleep(agent_pacing)
+                                await report(f"Database error. Correcting SQL (Attempt {attempt+1})...", "warning")
+                                corr_msg = error_msg
+                                corr_schema = pruned_schema
+                                err_l = error_msg.lower()
+                                if ("no such table" in err_l or "no such column" in err_l) and full_table_summary:
+                                    corr_msg = f"{error_msg}\nAvailable database tables and columns:\n{full_table_summary}"
+                                    corr_schema = full_schema
+                                sql = await sql_generator.correct_sql(
+                                    sql,
+                                    corr_msg,
+                                    step_query,
+                                    corr_schema,
+                                    history=history_str,
+                                    pipeline_version=eff_version,
+                                    num_ctx=eff_ctx,
+                                    on_trim=on_trim,
+                                )
+                                continue
+                            break
+
+                        # Query executed without DB error: record as best executable candidate
+                        best_exec = {
+                            "sql": sql,
+                            "result": result,
+                            "explanation": final_explanation,
+                            "chart_type": final_chart,
+                            "suggestions": final_suggestions,
+                        }
+
+                        if not is_final_step:
+                            verified_ok = True
+                            error_msg = None
+                            break
+
+                        if agent_pacing > 0:
+                            await asyncio.sleep(agent_pacing)
+                        await report(f"Validating final result...{model_tag(validator)}", "info")
+                        val_data = await validator.validate(
+                            question,
+                            sql,
+                            result,
+                            history=history_str,
+                            pipeline_version=eff_version,
+                            num_ctx=eff_ctx,
+                            on_trim=on_trim,
+                        )
+                        best_exec["explanation"] = val_data.get("explanation", "")
+                        best_exec["chart_type"] = val_data.get("chart_type", "table")
+                        best_exec["suggestions"] = val_data.get("suggestions", [])
+
+                        if val_data.get("is_valid", True):
+                            final_explanation = best_exec["explanation"]
+                            final_chart = best_exec["chart_type"]
+                            final_suggestions = best_exec["suggestions"]
                             if aer_enabled:
                                 active_bank = custom_bank if custom_bank is not None else experience_bank
                                 active_bank.record_experience(question, sql)
+                            verified_ok = True
+                            error_msg = None
+                            break
 
+                        val_feedback = f"Validation failed: {val_data.get('feedback', 'Unknown error')}"
+                        is_empty_res = isinstance(result, list) and len(result) == 0
+                        if is_empty_res:
+                            if step_zero_row_retries >= 1 or attempt >= self.max_retries - 1:
+                                error_msg = val_feedback
+                                break
+                            step_zero_row_retries += 1
+                        else:
+                            if non_empty_val_retries >= 1 or attempt >= self.max_retries - 1:
+                                error_msg = val_feedback
+                                break
+                            non_empty_val_retries += 1
+
+                        retries += 1
+                        if agent_pacing > 0:
+                            await asyncio.sleep(agent_pacing)
+                        await report(f"Validation feedback retry (Attempt {attempt+1})...", "warning")
+                        sql = await sql_generator.correct_sql(
+                            sql,
+                            val_feedback,
+                            step_query,
+                            pruned_schema,
+                            history=history_str,
+                            pipeline_version=eff_version,
+                            num_ctx=eff_ctx,
+                            on_trim=on_trim,
+                        )
+
+                    if verified_ok:
+                        step_final_status = "ok"
                         error_msg = None
-                        break
-                    except Exception as e:
-                        error_msg = str(e)
-                        if attempt < self.max_retries - 1:
-                            retries += 1
-                            if agent_pacing > 0:
-                                await asyncio.sleep(agent_pacing)
-                            await report(f"Database error. Correcting SQL (Attempt {attempt+1})...", "warning")
-                            sql = await sql_generator.correct_sql(sql, error_msg, step_query, pruned_schema, history=history_str)
+                    elif best_exec is not None:
+                        sql = best_exec["sql"]
+                        result = best_exec["result"]
+                        if best_exec.get("explanation"):
+                            final_explanation = best_exec["explanation"]
+                        if best_exec.get("chart_type"):
+                            final_chart = best_exec["chart_type"]
+                        if best_exec.get("suggestions"):
+                            final_suggestions = best_exec["suggestions"]
+                        error_msg = None
+                        step_final_status = "unverified_warning"
+                    else:
+                        step_final_status = "error"
 
+                total_zero_row_retries += step_zero_row_retries
                 step_data = {
                     "step": str(step),
                     "sql": str(sql or ""),
                     "result": result if isinstance(result, list) else [],
                     "error": error_msg,
-                    "retries": retries
+                    "retries": retries,
+                    "final_status": step_final_status,
                 }
                 executed_steps.append(step_data)
 
-                if error_msg:
+                if step_final_status == "error":
                     overall_status = "error"
+                    overall_final_status = "error"
                     final_error = error_msg
                     break
+                if step_final_status == "unverified_warning":
+                    overall_final_status = "unverified_warning"
 
                 intermediate_results.append(result)
 
@@ -352,10 +581,14 @@ class WorkflowStateMachine:
                 "plan": steps,
                 "steps": executed_steps,
                 "status": overall_status,
+                "final_status": overall_final_status,
+                "pipeline_version": eff_version,
                 "error": final_error,
                 "sql": final_sql,
                 "result": executed_steps[-1]["result"] if executed_steps and overall_status == "success" else None,
                 "retries": total_retries,
+                "validator_zero_row_retries": total_zero_row_retries,
+                "context_trimmed": trim_counter["count"],
                 "explanation": final_explanation,
                 "chart_type": final_chart,
                 "suggestions": final_suggestions,

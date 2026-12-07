@@ -26,6 +26,8 @@ class QueryResponse(BaseModel):
     result: list[dict[str, Any]] | None = None
     error: str | None = None
     status: str
+    final_status: str | None = None
+    pipeline_version: str | None = None
     retries: int = 0
     explanation: str | None = None
     chart_type: str | None = None

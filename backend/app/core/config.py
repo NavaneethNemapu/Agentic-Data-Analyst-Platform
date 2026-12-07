@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     VALIDATOR_PROVIDER: str | None = None
     VALIDATOR_MODEL: str | None = None
 
+    # Pipeline & Context Defaults
+    PIPELINE_VERSION: str = "v2"
+    SCHEMA_PRUNE_TOKEN_BUDGET: int = 2000
+    DEFAULT_NUM_CTX: int = 8192
+
     # Database
     TARGET_DB_URL: str = "sqlite:///./data/target.db"
     SYSTEM_DB_URL: str = "sqlite:///./data/system.db"

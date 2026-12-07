@@ -135,6 +135,23 @@
 - **vLLM `transformers` Pin (`notebooks/run_benchmark_kaggle.ipynb` Cell 4)**:
   - Pinned `transformers==4.47.1` and `tokenizers==0.21.0` alongside `vllm==0.6.6.post1` in `vllm_venv` because `transformers` 5.x removed `all_special_tokens_extended`, which `vLLM 0.6.6.post1` calls.
 
+## Pipeline v2 Fixes & v1 Reproducibility (Post Spider-v1 Diagnostics)
+- **Baseline Reference (`bench-v1-spider-ae340f6`, commit `ae340f6`, Spider dev, `Qwen/Qwen2.5-Coder-7B-Instruct` FP16)**:
+  - Measured Spider dev v1 EX: `baseline` `77.7%`, `pipeline` `64.3%`, `pipeline_no_linker` `69.6%` (`937/1034`).
+- **Diagnostic Findings Inspected from Spider dev v1**:
+  - **Finding A (Validator `LOWER()` & retry exhaustion)**: `180/1034` pipeline runs ended with `Validation failed`, while unconditional `LOWER(...)` advice existed in both `ValidatorAgent` and `SQLGeneratorAgent` prompts (`227` pipeline predictions had `LOWER(...)` vs `0` baseline).
+  - **Finding B (Non-executable overwrite & Schema Linker over-pruning)**: Retries could overwrite an earlier executable SQL with a broken query (`66` pipeline DB errors vs `31` baseline; `13` `"no such table"` errors with linker vs `0` without). `SchemaLinkerAgent` still called the LLM on small `<= 8`-table schemas (all 20 Spider DBs are `<= 3,125` chars / `~781` tokens; all 11 BIRD DBs are `<= 6,740` chars / `~1,685` tokens).
+  - **Finding C (`world_1` `qid=795` 17,497-token prompt)**: Root cause was untruncated multi-step `intermediate_results` concatenation in `WorkflowStateMachine.run()`, not DDL schema size (`world_1` schema is `908` chars).
+  - **Finding D (General-knowledge bypass)**: `pipeline_no_linker` hit GK bypass on `"Tell me about ..."` questions in Spider dev.
+- **v2 Fixes Implemented (`PIPELINE_VERSION="v2"`, keeping `pipeline_version="v1"` / `--system pipeline_v1` exact)**:
+  - **Validator & SQL Generator**: Removed unconditional `LOWER()` / casing rules from `v2` prompts; 0-row outputs are not automatically invalid; capped validator retries (`max 1` for 0-row verdicts, `max 1` for non-empty verdicts); tracked best/last executable candidate so broken retries never overwrite executable SQL; exhausted validator retries preserve the executable SQL (`status="success"`, `error=None`, `final_status="unverified_warning"`), returning `final_status="error"` only if no candidate ever executed.
+  - **Schema Linker & Retry Hints**: Skips LLM pruning with `0` LLM calls when serialized schema `<= SCHEMA_PRUNE_TOKEN_BUDGET` (`2000` tokens by `char/4`); on `"no such table"` or `"no such column"` DB errors, passes the full DB `table(col, ...)` summary and full schema to `correct_sql`.
+  - **Context Budget (`backend/app/services/context_budget.py`)**: Bounded `intermediate_results` summary (`<= 1500` chars), pre-flight prompt fitting enforcing `prompt + max_tokens <= num_ctx` across all 4 agents, and one trimmed retry on HTTP 400 context overflow incrementing `context_trimmed`.
+  - **Benchmark Mode & Telemetry**: Added `benchmark_mode=True` (disables GK bypass in `v2` benchmark runs while leaving `benchmark_mode=False` product behaviour unchanged) and JSONL fields `pipeline_version`, `final_status`, `context_trimmed`, `validator_zero_row_retries`; added `pipeline_v1` support to `run_benchmark.py` and `report.py`.
+- **Clean Evaluation Boundary**:
+  - v2 fixes were designed after inspecting v1 errors on Spider dev, so Spider dev is NOT a clean held-out evaluation for v2; BIRD dev (not inspected) is the clean test.
+
+
 
 
 
